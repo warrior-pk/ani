@@ -1,0 +1,11 @@
+# dependencies for the Node test suite only — the extension itself has no
+# runtime dependencies (everything is vendored under vendor/)
+node_modules/
+package-lock.json
+
+# TypeScript build output and staged unpacked extension.
+/build/
+
+# dev artifacts
+*.log
+.DS_Store

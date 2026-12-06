@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Markdown — ani</title>
+    <link rel="stylesheet" href="viewer.css" />
+  </head>
+  <body>
+    <header class="viewer-topbar">
+      <div class="viewer-title-wrap">
+        <h1 id="viewerTitle">Markdown</h1>
+        <p id="viewerMeta" class="viewer-meta"></p>
+      </div>
+      <nav class="viewer-actions" aria-label="Viewer actions">
+        <button id="toggleViewButton" class="pill-button" type="button" aria-pressed="false">Raw</button>
+        <button id="themeButton" class="pill-button" type="button">Theme</button>
+        <button id="copyButton" class="pill-button primary" type="button">Copy Markdown</button>
+        <button id="downloadButton" class="pill-button" type="button">Download .md</button>
+      </nav>
+    </header>
+    <p id="viewerStatus" class="viewer-status" role="status" aria-live="polite"></p>
+    <main id="viewerMain">
+      <article id="renderedView" class="markdown-body" aria-label="Rendered Markdown"></article>
+      <pre id="rawView" class="raw-view" hidden tabindex="0" aria-label="Raw Markdown"></pre>
+    </main>
+    <section id="expiredView" class="expired" hidden>
+      <h2>No longer available</h2>
+      <p>This entry was cleared or pruned from history, so the viewer has nothing to show. Re-run the conversion to create a fresh entry.</p>
+    </section>
+
+    <!-- Vendored Markdown → HTML engines (UMD globals, fully local) -->
+    <script src="../vendor/markdown/marked.min.js"></script>
+    <script src="../vendor/markdown/purify.min.js"></script>
+
+    <script type="module" src="viewer.js"></script>
+  </body>
+</html>

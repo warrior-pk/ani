@@ -1,0 +1,31 @@
+{
+  "name": "ani",
+  "version": "0.1.0-alpha",
+  "private": true,
+  "description": "Chrome extension: convert local files into clean Markdown and insert it into your AI chat (ChatGPT, Gemini, Claude). 100% local processing.",
+  "type": "module",
+  "scripts": {
+    "prebuild": "node tools/clean-build.mjs",
+    "build": "tsc && node tools/stage-extension.mjs",
+    "clean": "node tools/clean-build.mjs",
+    "typecheck": "tsc --noEmit",
+    "lint": "oxlint",
+    "test": "npm run build && node tools/test/run-tests.mjs && node tools/test/packaging.mjs",
+    "test:browser": "npm run build && node tools/test/run-harness.mjs",
+    "test:extension": "npm run build && node tools/test/run-extension-load.mjs",
+    "test:all": "npm run typecheck && npm run lint && npm run test && npm run test:browser && npm run test:extension",
+    "check": "npm run typecheck && npm run lint && npm run build && node tools/check-syntax.mjs",
+    "vendors": "node tools/update-vendors.mjs"
+  },
+  "devDependencies": {
+    "@types/chrome": "^0.3.8",
+    "@types/node": "^26.6.10",
+    "jsdom": "^25.0.0",
+    "oxlint": "^1.95.0",
+    "typescript": "^7.0.2"
+  },
+  "notes": {
+    "runtime": "Run `npm run build` to emit a loadable extension in build/. Run `npm run clean` to remove build output. Third-party engines are vendored under vendor/ (see vendor/VENDORED.md).",
+    "dev-setup": "npm install (dev-only, for jsdom used by the Node test suite) && node tools/test/make-fixtures.mjs"
+  }
+}

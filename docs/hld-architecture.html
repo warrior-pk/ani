@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ani — High-Level Architecture</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&family=Noto+Serif:ital@0;1&family=Noto+Sans+KR:wght@400;500;600&family=Noto+Serif+KR:wght@400&family=Noto+Sans+TC:wght@400;500;600&family=Noto+Serif+TC:wght@400&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:   #f5f5f5;
+      --color-ink:     #2d3142;
+      --color-muted:   #4f5d75;
+      --color-accent:  #007aff;
+      --font-sans:     'Geist', system-ui, sans-serif;
+      --font-serif:    'Instrument Serif', 'Noto Serif', 'Noto Serif KR', serif;
+      --font-mono:     'Geist Mono', ui-monospace, monospace;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3rem 2rem;
+    }
+
+    .frame { max-width: 1200px; width: 100%; }
+    .diagram-container { width: 100%; overflow-x: auto; }
+
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--color-muted);
+      margin-bottom: 0.5rem;
+    }
+
+    h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem);
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: var(--color-ink);
+      margin-bottom: 1.5rem;
+    }
+
+    svg { width: 100%; min-width: 1080px; display: block; }
+    @media print {
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">Architecture · Chrome MV3 Runtime Topology</p>
+    <h1>ani — High-Level Design</h1>
+
+    <div class="diagram-container">
+      <svg viewBox="0 0 1080 560" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="atc-hld-title atc-hld-desc">
+        <title id="atc-hld-title">ani — High-Level Design</title>
+        <desc id="atc-hld-desc">Architecture diagram showing how in-page content scripts stream picked files in base64 chunks to an offscreen conversion engine, which converts them locally via bundled WASM/Worker engines and relays Markdown insertion back through the MV3 service worker.</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+            <polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/>
+          </marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+            <polygon points="0 0, 8 3, 0 6" fill="#bf4520"/>
+          </marker>
+          <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+            <polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/>
+          </marker>
+        </defs>
+
+        <!-- Clean paper background -->
+        <rect width="100%" height="100%" fill="#f5f5f5"/>
+
+        <!-- ================================================================ -->
+        <!-- ZONES (drawn before arrows and nodes)                            -->
+        <!-- ================================================================ -->
+
+        <!-- Zone 1: Chat Tab Content Scripts -->
+        <rect x="32" y="52" width="232" height="408" rx="8"
+              fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.12)" stroke-width="0.8"/>
+        <rect x="64" y="56" width="168" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="148" y="65" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace"
+              text-anchor="middle" letter-spacing="0.14em">CHAT TAB · CONTENT SCRIPTS</text>
+
+        <!-- Zone 2: Offscreen Document (chrome.offscreen) -->
+        <rect x="392" y="52" width="296" height="260" rx="8"
+              fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.12)" stroke-width="0.8"/>
+        <rect x="444" y="56" width="192" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="540" y="65" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace"
+              text-anchor="middle" letter-spacing="0.14em">OFFSCREEN ENGINE · DOM + WASM</text>
+
+        <!-- ================================================================ -->
+        <!-- ARROWS (drawn before boxes, all orthogonal, zero crossings)      -->
+        <!-- ================================================================ -->
+
+        <!-- 1. Attach UI & Toast -> Picker & Chunker (vertical down at x=148) -->
+        <line x1="148" y1="156" x2="148" y2="232" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+        <!-- 2. Picker & Chunker -> Offscreen Engine (horizontal right at y=264, headline accent) -->
+        <line x1="240" y1="264" x2="416" y2="264" stroke="#bf4520" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+
+        <!-- 3. Offscreen Engine -> Converter Pipeline (vertical up at x=520, headline accent) -->
+        <line x1="520" y1="232" x2="520" y2="156" stroke="#bf4520" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+
+        <!-- 4. Converter Pipeline -> Offscreen Engine (vertical down at x=560, dashed return) -->
+        <line x1="560" y1="156" x2="560" y2="232" stroke="#4f5d75" stroke-width="1" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+
+        <!-- 5. Vendored Engines -> Converter Pipeline (horizontal left at y=124) -->
+        <line x1="832" y1="124" x2="664" y2="124" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+        <!-- 6. Settings Popup & Store -> Offscreen Engine (horizontal left at y=264, dashed config) -->
+        <line x1="832" y1="264" x2="664" y2="264" stroke="#4f5d75" stroke-width="1" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+
+        <!-- 7. Offscreen Engine -> Service Worker Relay (vertical down at x=520, headline accent) -->
+        <line x1="520" y1="300" x2="520" y2="376" stroke="#bf4520" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+
+        <!-- 8. Service Worker Relay -> Offscreen Engine (vertical up at x=560, dashed lifecycle) -->
+        <line x1="560" y1="376" x2="560" y2="300" stroke="#4f5d75" stroke-width="1" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+
+        <!-- 9. Service Worker Relay -> Bridge & Inserter (horizontal left at y=408, headline accent) -->
+        <line x1="416" y1="408" x2="240" y2="408" stroke="#bf4520" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+
+        <!-- 10. Bridge & Inserter -> Attach UI & Toast (left-corridor return for ATC_UI toast updates) -->
+        <!-- Leaves Bridge top-left at x=80? Wait: Bridge & Inserter is at y=376..444, Picker is at y=232..300. -->
+        <!-- Passing behind Picker is forbidden by Rule 5, so Bridge & Inserter updates the DOM & Toast directly inside the tab. -->
+
+        <!-- ================================================================ -->
+        <!-- ARROW LABELS (opaque paper masks, 8px clear gap from strokes)    -->
+        <!-- ================================================================ -->
+
+        <!-- Label 1: beside vertical line x=148 (mask x=156, y=188) -->
+        <rect x="156" y="188" width="76" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="194" y="197" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, monospace"
+              text-anchor="middle" letter-spacing="0.06em">PICK FILES</text>
+
+        <!-- Label 2: 8px above horizontal line y=264 (mask y=244..256, x=280..376) -->
+        <rect x="280" y="244" width="96" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="328" y="253" fill="#bf4520" font-size="8" font-family="'Geist Mono', ui-monospace, monospace"
+              text-anchor="middle" letter-spacing="0.06em">B64 CHUNKS</text>
+
+        <!-- Label 3: 8px left of vertical line x=520 (mask x=436..512, y=188..200) -->
+        <rect x="436" y="188" width="76" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="474" y="197" fill="#bf4520" font-size="8" font-family="'Geist Mono', ui-monospace, monospace"
+              text-anchor="middle" letter-spacing="0.06em">CONVERT</text>
+
+        <!-- Label 4: 8px right of vertical line x=560 (mask x=568..644, y=188..200) -->
+        <rect x="568" y="188" width="76" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="606" y="197" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, monospace"
+              text-anchor="middle" letter-spacing="0.06em">MD BUNDLE</text>
+
+        <!-- Label 5: 8px above horizontal line y=124 (mask y=104..116, x=700..796) -->
+        <rect x="700" y="104" width="96" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="748" y="113" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, monospace"
+              text-anchor="middle" letter-spacing="0.06em">WASM + OCR</text>
+
+        <!-- Label 6: 8px above horizontal line y=264 (mask y=244..256, x=700..796) -->
+        <rect x="700" y="244" width="96" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="748" y="253" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, monospace"
+              text-anchor="middle" letter-spacing="0.06em">INSERT LIMIT</text>
+
+        <!-- Label 7: 8px left of vertical line x=520 (mask x=420..512, y=332..344) -->
+        <rect x="420" y="332" width="92" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="466" y="341" fill="#bf4520" font-size="8" font-family="'Geist Mono', ui-monospace, monospace"
+              text-anchor="middle" letter-spacing="0.06em">ATC_TAB_RELAY</text>
+
+        <!-- Label 8: 8px right of vertical line x=560 (mask x=568..656, y=332..344) -->
+        <rect x="568" y="332" width="88" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="612" y="341" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, monospace"
+              text-anchor="middle" letter-spacing="0.06em">KEEP ALIVE</text>
+
+        <!-- Label 9: 8px above horizontal line y=408 (mask y=388..400, x=280..376) -->
+        <rect x="280" y="388" width="96" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="328" y="397" fill="#bf4520" font-size="8" font-family="'Geist Mono', ui-monospace, monospace"
+              text-anchor="middle" letter-spacing="0.06em">INSERT + UI</text>
+
+        <!-- ================================================================ -->
+        <!-- NODES (8 total — within 9-node complexity budget)                -->
+        <!-- ================================================================ -->
+
+        <!-- Node 1: Attach UI & Toast (input treatment) -->
+        <rect x="56" y="88" width="184" height="68" rx="6" fill="#f5f5f5"/>
+        <rect x="56" y="88" width="184" height="68" rx="6" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/>
+        <rect x="64" y="96" width="28" height="12" rx="2" fill="transparent" stroke="rgba(90,101,128,0.40)" stroke-width="0.8"/>
+        <text x="78" y="105" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">UI</text>
+        <text x="148" y="124" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Attach Button &amp; Toast</text>
+        <text x="148" y="140" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">content/ui.js · shadow DOM</text>
+
+        <!-- Node 2: Picker & Chunker (backend treatment) -->
+        <rect x="56" y="232" width="184" height="68" rx="6" fill="#f5f5f5"/>
+        <rect x="56" y="232" width="184" height="68" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <rect x="64" y="240" width="32" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
+        <text x="80" y="249" fill="#2d3142" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">IPC</text>
+        <text x="148" y="268" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Picker &amp; Chunker</text>
+        <text x="148" y="284" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">picker.js · 1.5MB base64</text>
+
+        <!-- Node 3: Bridge & Inserter (backend treatment) -->
+        <rect x="56" y="376" width="184" height="68" rx="6" fill="#f5f5f5"/>
+        <rect x="56" y="376" width="184" height="68" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <rect x="64" y="384" width="32" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
+        <text x="80" y="393" fill="#2d3142" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">DOM</text>
+        <text x="148" y="412" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Bridge &amp; Inserter</text>
+        <text x="148" y="428" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">bridge.js · paste → verify</text>
+
+        <!-- Node 4: Converter Pipeline (focal coral #1) -->
+        <rect x="416" y="88" width="248" height="68" rx="6" fill="#f5f5f5"/>
+        <rect x="416" y="88" width="248" height="68" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1.2"/>
+        <rect x="424" y="96" width="36" height="12" rx="2" fill="transparent" stroke="rgba(191,69,32,0.50)" stroke-width="0.8"/>
+        <text x="442" y="105" fill="#bf4520" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">CONV</text>
+        <text x="540" y="124" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Converter Pipeline &amp; Bundler</text>
+        <text x="540" y="140" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">converters/index.js + assemble.js</text>
+
+        <!-- Node 5: Offscreen Engine Orchestrator (focal coral #2) -->
+        <rect x="416" y="232" width="248" height="68" rx="6" fill="#f5f5f5"/>
+        <rect x="416" y="232" width="248" height="68" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1.2"/>
+        <rect x="424" y="240" width="36" height="12" rx="2" fill="transparent" stroke="rgba(191,69,32,0.50)" stroke-width="0.8"/>
+        <text x="442" y="249" fill="#bf4520" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">CORE</text>
+        <text x="540" y="268" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Offscreen Conversion Engine</text>
+        <text x="540" y="284" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">offscreen/offscreen.js · self-ready</text>
+
+        <!-- Node 6: Background Service Worker (backend treatment) -->
+        <rect x="416" y="376" width="248" height="68" rx="6" fill="#f5f5f5"/>
+        <rect x="416" y="376" width="248" height="68" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <rect x="424" y="384" width="28" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
+        <text x="438" y="393" fill="#2d3142" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">SW</text>
+        <text x="540" y="412" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Background Service Worker</text>
+        <text x="540" y="428" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">service-worker.js · tab relay</text>
+
+        <!-- Node 7: Vendored Browser Engines (store treatment) -->
+        <rect x="832" y="88" width="216" height="68" rx="6" fill="#f5f5f5"/>
+        <rect x="832" y="88" width="216" height="68" rx="6" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
+        <rect x="840" y="96" width="32" height="12" rx="2" fill="transparent" stroke="rgba(79,93,117,0.50)" stroke-width="0.8"/>
+        <text x="856" y="105" fill="#4f5d75" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">LIB</text>
+        <text x="940" y="124" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Vendored Local Engines</text>
+        <text x="940" y="140" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">pdf.js · mammoth · SheetJS · OCR</text>
+
+        <!-- Node 8: Settings Popup & Storage (store treatment) -->
+        <rect x="832" y="232" width="216" height="68" rx="6" fill="#f5f5f5"/>
+        <rect x="832" y="232" width="216" height="68" rx="6" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
+        <rect x="840" y="240" width="32" height="12" rx="2" fill="transparent" stroke="rgba(79,93,117,0.50)" stroke-width="0.8"/>
+        <text x="856" y="249" fill="#4f5d75" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">CFG</text>
+        <text x="940" y="268" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Settings Popup &amp; Store</text>
+        <text x="940" y="284" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">popup.js · chrome.storage.local</text>
+
+        <!-- ================================================================ -->
+        <!-- LEGEND STRIP (horizontal bottom bar, y=492..540)                 -->
+        <!-- ================================================================ -->
+        <line x1="32" y1="492" x2="1048" y2="492" stroke="rgba(45,49,66,0.12)" stroke-width="0.8"/>
+        <text x="32" y="508" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.18em">LEGEND</text>
+
+        <rect x="32" y="524" width="16" height="12" rx="2" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1.2"/>
+        <text x="56" y="533" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif">Focal conversion engine</text>
+
+        <rect x="220" y="524" width="16" height="12" rx="2" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <text x="244" y="533" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif">Runtime / IPC bridge</text>
+
+        <rect x="400" y="524" width="16" height="12" rx="2" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/>
+        <text x="424" y="533" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif">In-page UI surface</text>
+
+        <rect x="564" y="524" width="16" height="12" rx="2" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
+        <text x="588" y="533" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif">Local bundle / storage</text>
+
+        <line x1="748" y1="530" x2="776" y2="530" stroke="#bf4520" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+        <text x="784" y="533" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif">Primary data path</text>
+
+        <line x1="912" y1="530" x2="940" y2="530" stroke="#4f5d75" stroke-width="1" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+        <text x="948" y="533" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif">Return / config</text>
+      </svg>
+    </div>
+  </div>
+</body>
+</html>

@@ -1,0 +1,3 @@
+# Retain bounded Markdown history locally
+
+To make previous conversions reusable without changing the offline boundary, ani will retain only the full Markdown output of each conversion batch on the user's device, partitioned by supported chat site. Each site keeps up to 10 entries by default, with configurable limits, oldest-first cleanup, and a clear-this-site action; original files are not retained and history is not synced. This convenience means generated text may remain on the device after a batch, so users need an explicit site-level history clear action. Storage mechanics and quota handling remain open implementation decisions.

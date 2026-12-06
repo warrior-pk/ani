@@ -1,0 +1,661 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>ani — E2E harness</title>
+  <!--
+    Browser-only E2E: pdf.js worker, Tesseract OCR (bundled model), the
+    content-script insertion strategies, the in-chat attach-button flow
+    (chunked transfer + toast), and the full popup UI — run against the real
+    vendored bundles, served from the project root.
+
+    Driven by tools/test/run-harness.mjs (headless Chromium over CDP).
+    window.runHarness() → { passed, failed, results: [{name, ok, detail}] }
+  -->
+  <style>
+    body { font: 13px/1.5 ui-monospace, monospace; background: #111; color: #ddd; padding: 16px; }
+    .ok { color: #6ee7a0; } .err { color: #f88; }
+    #log { white-space: pre-wrap; }
+    #staging { position: fixed; left: -9999px; top: 0; }
+  </style>
+</head>
+<body>
+  <div id="log"></div>
+  <div id="staging"></div>
+
+  <!-- Same vendored engines the popup loads -->
+  <script src="/vendor/jszip/jszip.min.js"></script>
+  <script src="/vendor/mammoth/mammoth.browser.min.js"></script>
+  <script src="/vendor/xlsx/xlsx.full.min.js"></script>
+  <script src="/vendor/turndown/turndown.js"></script>
+  <script src="/vendor/turndown/turndown-plugin-gfm.js"></script>
+  <script src="/vendor/tesseract/tesseract.min.js"></script>
+
+  <!-- Content-script layer (classic scripts) + a chrome mock for bridge.js -->
+  <script>
+    window.__messageListeners = [];
+    window.chrome = {
+      runtime: {
+        id: 'test-extension',
+        onMessage: { addListener: (fn) => window.__messageListeners.push(fn) },
+        // Programmable responder for picker.js → offscreen conversations.
+        sendMessage: (msg, cb) => {
+          Promise.resolve()
+            .then(() => (window.__mockRuntimeResponder ? window.__mockRuntimeResponder(msg) : null))
+            .then((r) => { try { cb && cb(r); } catch (_) {} });
+        },
+      },
+    };
+  </script>
+  <script src="/content/insert.js"></script>
+  <script src="/content/bridge.js"></script>
+  <script src="/content/ui.js"></script>
+  <script src="/content/picker.js"></script>
+  <script src="/content/platforms/chatgpt.js"></script>
+
+  <script type="module">
+    const log = (msg, cls = '') => {
+      const line = document.createElement('div');
+      if (cls) line.className = cls;
+      line.textContent = msg;
+      document.getElementById('log').appendChild(line);
+    };
+
+    const results = [];
+    const test = async (name, fn) => {
+      try {
+        const detail = await fn();
+        results.push({ name, ok: true, detail: detail || '' });
+        log(`  ok   ${name}${detail ? ` — ${detail}` : ''}`, 'ok');
+      } catch (err) {
+        results.push({ name, ok: false, detail: String(err && err.message || err) });
+        log(`  FAIL ${name} — ${err && err.message || err}`, 'err');
+      }
+    };
+
+    const assert = (cond, msg) => { if (!cond) throw new Error(msg || 'assertion failed'); };
+    const includes = (hay, needle, msg) => {
+      if (!String(hay).includes(needle)) {
+        throw new Error(`${msg || 'missing'}: expected ${JSON.stringify(needle)} in: ${String(hay).slice(0, 300)}`);
+      }
+    };
+
+    const mkFile = (name, content, type) => {
+      const bytes = typeof content === 'string' ? new TextEncoder().encode(content) : content;
+      return new File([bytes], name, { type: type || 'application/octet-stream' });
+    };
+
+    window.runHarness = async () => {
+      const { convertFile } = await import('/popup/converters/index.js');
+
+      /* -------------------------------------------------------------- */
+      /* 1. PDF via the real pdf.js worker                               */
+      /* -------------------------------------------------------------- */
+      await test('PDF → text via pdf.js worker', async () => {
+        const pdfBytes = new Uint8Array(await (await fetch('/tools/test/fixtures/sample.pdf')).arrayBuffer());
+        const r = await convertFile(mkFile('sample.pdf', pdfBytes), { ocrEnabled: false });
+        assert(r.ok, 'conversion should succeed');
+        includes(r.markdown, 'ani test document.', 'pdf text');
+        includes(r.markdown, 'Second line of sample text.', 'pdf text line 2');
+        includes(r.markdown, '**[page 1]**', 'page marker');
+        assert(r.meta.pages === 1, 'one page');
+        return `${r.stats.words} words`;
+      });
+
+      /* -------------------------------------------------------------- */
+      /* 2. DOCX via the real mammoth browser build (tables + heading)   */
+      /* -------------------------------------------------------------- */
+      await test('DOCX → markdown via mammoth.browser (table + heading)', async () => {
+        const zip = new window.JSZip();
+        zip.file('[Content_Types].xml', '<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>');
+        zip.file('_rels/.rels', '<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>');
+        zip.file('word/document.xml', '<?xml version="1.0"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:pPr><w:pStyle w:val="Heading1"/></w:pPr><w:r><w:t>Head</w:t></w:r></w:p><w:tbl><w:tr><w:tc><w:p><w:r><w:t>R1C1</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>R1C2</w:t></w:r></w:p></w:tc></w:tr></w:tbl></w:body></w:document>');
+        const bytes = await zip.generateAsync({ type: 'arraybuffer' });
+        const r = await convertFile(mkFile('t.docx', bytes), { ocrEnabled: false });
+        assert(r.ok);
+        includes(r.markdown, '# Head');
+        includes(r.markdown, '| R1C1 | R1C2 |', 'GFM table');
+        return 'table ok';
+      });
+
+      /* -------------------------------------------------------------- */
+      /* 3. OCR via bundled Tesseract (worker + core + eng model)        */
+      /* -------------------------------------------------------------- */
+      await test('image → OCR via bundled Tesseract', async () => {
+        const canvas = document.createElement('canvas');
+        canvas.width = 640; canvas.height = 200;
+        const g = canvas.getContext('2d');
+        g.fillStyle = '#fff'; g.fillRect(0, 0, 640, 200);
+        g.fillStyle = '#000'; g.font = '32px Arial';
+        g.fillText('OCR SAMPLE TEXT', 20, 60);
+        g.fillText('THE ANSWER IS 42', 20, 120);
+        const blob = await new Promise((res) => canvas.toBlob(res, 'image/png'));
+        const r = await convertFile(new File([blob], 'ocr.png', { type: 'image/png' }), { ocrEnabled: true });
+        assert(r.ok, 'ocr conversion should succeed: ' + JSON.stringify(r).slice(0, 200));
+        const up = r.markdown.toUpperCase();
+        includes(up, 'SAMPLE', 'OCR should read SAMPLE');
+        includes(up, '42', 'OCR should read 42');
+        return `confidence ${Math.round(r.meta.confidence)}%`;
+      });
+
+      /* -------------------------------------------------------------- */
+      /* 4. Insertion strategies on real DOM editors                     */
+      /* -------------------------------------------------------------- */
+      await test('insertInto → synthetic paste path (editor with paste handler)', async () => {
+        const editor = document.createElement('div');
+        editor.contentEditable = 'true';
+        document.getElementById('staging').appendChild(editor);
+        editor.addEventListener('paste', (e) => {
+          e.preventDefault();
+          const text = e.clipboardData.getData('text/plain');
+          for (const line of text.split('\n')) {
+            if (editor.textContent) editor.appendChild(document.createElement('br'));
+            editor.appendChild(document.createTextNode(line));
+          }
+        });
+        const res = window.__ATC.dom.insertInto(editor, 'Inserted line one\n\nInserted line two');
+        assert(res.ok, 'insert should succeed');
+        assert(res.method === 'paste', `expected paste method, got ${res.method}`);
+        includes(editor.innerText, 'Inserted line one');
+        includes(editor.innerText, 'Inserted line two');
+        return 'method=paste';
+      });
+
+      await test('insertInto → execCommand fallback (plain editable)', async () => {
+        const editor = document.createElement('div');
+        editor.contentEditable = 'true';
+        document.getElementById('staging').appendChild(editor);
+        const res = window.__ATC.dom.insertInto(editor, 'Fallback content');
+        assert(res.ok, 'insert should succeed');
+        assert(res.method === 'execcommand', `expected execcommand, got ${res.method}`);
+        includes(editor.innerText, 'Fallback content');
+        return 'method=execcommand';
+      });
+
+      await test('insertInto → one copy when a bubbling ancestor also handles paste', async () => {
+        const editor = document.createElement('div');
+        editor.contentEditable = 'true';
+        document.getElementById('staging').appendChild(editor);
+        const put = (text) => {
+          for (const line of text.split('\n')) {
+            if (editor.textContent) editor.appendChild(document.createElement('br'));
+            editor.appendChild(document.createTextNode(line));
+          }
+        };
+        editor.addEventListener('paste', (e) => { e.preventDefault(); put(e.clipboardData.getData('text/plain')); });
+        // Framework shells around editors (e.g. Quill inside a wrapper) also
+        // consume bubbled paste events — the synthetic paste must not reach them.
+        document.getElementById('staging').addEventListener('paste', (e) => { e.preventDefault(); put(e.clipboardData.getData('text/plain')); });
+        const res = window.__ATC.dom.insertInto(editor, 'DUAL marker');
+        const count = (editor.innerText.match(/DUAL marker/g) || []).length;
+        document.getElementById('staging').replaceWith(document.getElementById('staging').cloneNode(false));
+        assert(res.ok, 'insert should succeed');
+        assert(count === 1, `expected exactly one copy, found ${count}`);
+        return `method=${res.method} copies=${count}`;
+      });
+
+      await test('bridge handles ATC_INSERT_MARKDOWN end-to-end', async () => {
+        assert(window.__ATC.active() && window.__ATC.active().id === 'chatgpt', 'adapter registered');
+        const editor = document.createElement('div');
+        editor.id = 'prompt-textarea'; // ChatGPT adapter's selector
+        editor.contentEditable = 'true';
+        // Real on-screen geometry — the bridge's visibility checks are honest.
+        editor.style.cssText = 'position:fixed;bottom:10px;left:10px;width:300px;height:60px;opacity:0;pointer-events:none;';
+        document.body.appendChild(editor);
+        const listener = window.__messageListeners[0];
+        assert(listener, 'bridge listener installed');
+        let response = null;
+        listener({ type: 'ATC_INSERT_MARKDOWN', text: 'Bridge message body' }, {}, (r) => { response = r; });
+        assert(response && response.ok, 'bridge should report ok: ' + JSON.stringify(response));
+        assert(response.platform.id === 'chatgpt');
+        includes(editor.innerText, 'Bridge message body');
+        return `platform=${response.platform.name}`;
+      });
+
+      await test('bridge: redelivered batch inserts once (at-least-once guard)', async () => {
+        const listener = window.__messageListeners[0];
+        const editor = document.getElementById('prompt-textarea');
+        assert(editor, 'composer from previous test still present');
+        editor.innerHTML = '';
+        let first = null;
+        let second = null;
+        listener({ type: 'ATC_INSERT_MARKDOWN', batchId: 'batch-dedupe-1', text: 'Dedupe payload body' }, {}, (r) => { first = r; });
+        listener({ type: 'ATC_INSERT_MARKDOWN', batchId: 'batch-dedupe-1', text: 'Dedupe payload body' }, {}, (r) => { second = r; });
+        assert(first && first.ok, 'first delivery should insert: ' + JSON.stringify(first));
+        assert(second && second.ok && second.deduped, 'redelivery should ack without inserting: ' + JSON.stringify(second));
+        const copies = (editor.innerText.match(/Dedupe payload body/g) || []).length;
+        assert(copies === 1, `expected exactly one copy in the composer, found ${copies}`);
+        let third = null;
+        listener({ type: 'ATC_INSERT_MARKDOWN', batchId: 'batch-dedupe-2', text: 'Dedupe payload body' }, {}, (r) => { third = r; });
+        assert(third && third.ok && !third.deduped, 'a fresh batch id should insert normally');
+        return 'ok';
+      });
+
+      await test('bridge: input not found → honest error', async () => {
+        document.querySelectorAll('#prompt-textarea').forEach((e) => e.remove());
+        const listener = window.__messageListeners[0];
+        let response = null;
+        listener({ type: 'ATC_INSERT_MARKDOWN', text: 'x' }, {}, (r) => { response = r; });
+        assert(response && !response.ok, 'should fail');
+        includes(response.error, 'Could not find');
+        return 'ok';
+      });
+
+      /* -------------------------------------------------------------- */
+      /* 5. Popup history and settings (no file intake)                  */
+      /* -------------------------------------------------------------- */
+      await test('popup: site history browsing, copy, clear, and unsupported-site fallback', async () => {
+        const popupData = {
+          settings: { insertLimit: 120000 },
+          conversionHistory: {
+            chatgpt: [
+              { schemaVersion: 1, createdAt: 1700000002000, siteId: 'chatgpt', md: '# Latest ChatGPT notes' },
+              { schemaVersion: 1, createdAt: 1700000001000, siteId: 'chatgpt', md: '# Earlier ChatGPT notes' },
+            ],
+            gemini: [],
+            claude: [
+              { schemaVersion: 1, createdAt: 1700000003000, siteId: 'claude', md: '# Claude notes' },
+            ],
+          },
+        };
+        window.__popupData = popupData;
+        const popupHtml = await (await fetch('/popup/popup.html')).text();
+        const openPopup = async (url) => {
+          const iframe = document.createElement('iframe');
+          const mock = `<script>
+            const popupData = window.parent.__popupData;
+            window.__copyWrites = [];
+            window.chrome = {
+              storage: { local: {
+                get: async key => ({ [key]: popupData[key] }),
+                set: async values => Object.assign(popupData, values),
+              } },
+              tabs: {
+                query: async () => [{ id: 1, url: ${JSON.stringify(url)} }],
+                sendMessage: async () => ({ dark: ${url.includes('gemini.google.com')} }),
+              },
+            };
+            Object.defineProperty(navigator, 'clipboard', { value: { writeText: async text => window.__copyWrites.push(text) } });
+          <\/script>`;
+          // `srcdoc` documents resolve relative URLs against the parent page,
+          // so pin the base to the popup directory exactly as the extension does.
+          const popupDocument = popupHtml.replace('<head>', '<head><base href="/popup/" />');
+          iframe.srcdoc = popupDocument.replace('<script type="module" src="popup.js"><\/script>', `${mock}<script type="module" src="/popup/popup.js"><\/script>`);
+          document.getElementById('staging').appendChild(iframe);
+          await new Promise((res, rej) => {
+            iframe.onload = res;
+            iframe.onerror = rej;
+          });
+          await new Promise((r) => setTimeout(r, 250));
+          return iframe;
+        };
+
+        const iframe = await openPopup('https://chatgpt.com/');
+        const doc = iframe.contentWindow.document;
+
+        // No file intake in the popup — ever.
+        assert(!doc.getElementById('dropzone'), 'dropzone removed from popup');
+        assert(!doc.querySelector('input[type="file"]'), 'no file input in popup');
+        assert(!doc.querySelector('input[type="checkbox"]'), 'decluttered — no extra toggles');
+
+        const insertLimit = doc.getElementById('insertLimitSelect');
+        assert(insertLimit && insertLimit.value === '120000', 'insert limit remains available with default');
+        assert(!doc.getElementById('themeModeSelect'), 'appearance follows the site automatically without a mode selector');
+        assert(doc.documentElement.dataset.theme === 'light', 'ChatGPT popup follows the active ChatGPT theme');
+        const chatgptHighlight = iframe.contentWindow.getComputedStyle(doc.documentElement).getPropertyValue('--atc-highlight').trim();
+        assert(chatgptHighlight === '#3566F0', `ChatGPT light palette uses its configured highlight (got ${chatgptHighlight || 'nothing'}, site=${doc.documentElement.dataset.site}, theme=${doc.documentElement.dataset.theme})`);
+        insertLimit.value = '250000';
+        insertLimit.dispatchEvent(new Event('change', { bubbles: true }));
+        await new Promise((r) => setTimeout(r, 20));
+        assert(popupData.settings.insertLimit === 250000, 'insert size setting still saves');
+        const geminiInsertLimit = doc.getElementById('insertLimitGemini');
+        assert(geminiInsertLimit, 'Gemini insert size override control exists');
+        geminiInsertLimit.value = '50000';
+        geminiInsertLimit.dispatchEvent(new Event('change', { bubbles: true }));
+        await new Promise((r) => setTimeout(r, 20));
+        assert(popupData.settings.insertLimitBySite.gemini === 50000, 'per-site insert size override saves');
+        const globalHistoryLimit = doc.getElementById('historyLimitSelect');
+        assert(globalHistoryLimit && globalHistoryLimit.value === '10', 'global history limit defaults to ten');
+        globalHistoryLimit.value = '5';
+        globalHistoryLimit.dispatchEvent(new Event('change', { bubbles: true }));
+        await new Promise((r) => setTimeout(r, 20));
+        assert(popupData.settings.historyLimit === 5, 'global history limit saves');
+        const chatgptHistoryLimit = doc.getElementById('historyLimitChatgpt');
+        chatgptHistoryLimit.value = '20';
+        chatgptHistoryLimit.dispatchEvent(new Event('change', { bubbles: true }));
+        await new Promise((r) => setTimeout(r, 20));
+        assert(popupData.settings.historyLimitBySite.chatgpt === 20, 'per-site override saves');
+        chatgptHistoryLimit.value = '';
+        chatgptHistoryLimit.dispatchEvent(new Event('change', { bubbles: true }));
+        await new Promise((r) => setTimeout(r, 20));
+        assert(!popupData.settings.historyLimitBySite.chatgpt, 'site can return to the global limit');
+        const siteSelect = doc.getElementById('historySiteSelect');
+        assert(siteSelect.value === 'chatgpt', 'supported ChatGPT tab defaults history to ChatGPT');
+        assert(doc.getElementById('unsupportedPanel').hidden, 'supported-sites panel stays hidden on supported sites');
+        const firstEntry = doc.querySelector('.history-entry');
+        assert(firstEntry, 'history entry appears');
+        firstEntry.click();
+        await new Promise((r) => setTimeout(r, 20));
+        assert(doc.getElementById('historyMarkdown').value === '# Latest ChatGPT notes', 'entry Markdown appears in the text area');
+        assert(iframe.contentWindow.__copyWrites[0] === '# Latest ChatGPT notes', 'entry click copies full Markdown');
+        assert(doc.querySelector('.copy-entry'), 'entry has a Copy Markdown icon button');
+        doc.querySelector('.copy-entry').click();
+        await new Promise((r) => setTimeout(r, 20));
+        assert(iframe.contentWindow.__copyWrites[1] === '# Latest ChatGPT notes', 'Copy Markdown icon copies the entry');
+
+        siteSelect.value = 'claude';
+        siteSelect.dispatchEvent(new Event('change', { bubbles: true }));
+        await new Promise((r) => setTimeout(r, 20));
+        assert(doc.querySelector('.history-preview').textContent === '# Claude notes', 'switching site shows its history');
+        doc.getElementById('clearHistoryButton').click();
+        await new Promise((r) => setTimeout(r, 20));
+        assert(popupData.conversionHistory.claude.length === 0, 'clear removes selected site history');
+        assert(popupData.conversionHistory.chatgpt.length === 2, 'clear preserves other site history');
+
+        chatgptHistoryLimit.value = '1';
+        chatgptHistoryLimit.dispatchEvent(new Event('change', { bubbles: true }));
+        await new Promise((r) => setTimeout(r, 20));
+        assert(popupData.conversionHistory.chatgpt.length === 1, 'lowering a site limit removes older entries');
+        assert(popupData.conversionHistory.chatgpt[0].md === '# Latest ChatGPT notes', 'lowering a limit keeps the newest entry');
+
+        const geminiPopup = await openPopup('https://gemini.google.com/');
+        const geminiDoc = geminiPopup.contentWindow.document;
+        assert(geminiDoc.documentElement.dataset.site === 'gemini', 'Gemini gets its own appearance profile');
+        assert(geminiDoc.documentElement.dataset.theme === 'dark', 'Gemini popup follows Gemini dark mode');
+        assert(geminiPopup.contentWindow.getComputedStyle(geminiDoc.documentElement).getPropertyValue('--atc-highlight').trim() === '#8AB4F8', 'Gemini dark palette uses its configured highlight');
+
+        const unsupported = await openPopup('https://example.com/');
+        const unsupportedDoc = unsupported.contentWindow.document;
+        assert(!unsupportedDoc.getElementById('unsupportedPanel').hidden, 'unsupported sites show the supported-sites panel');
+        assert(unsupportedDoc.getElementById('historyTopbar').hidden, 'header is hidden on unsupported sites');
+        assert(unsupportedDoc.getElementById('historyMain').hidden, 'history UI is hidden on unsupported sites');
+        assert(unsupportedDoc.getElementById('popupFooter').hidden, 'footer is hidden on unsupported sites');
+        assert(!unsupportedDoc.querySelector('.history-entry'), 'no history entries leak onto unsupported sites');
+        const siteLinks = [...unsupportedDoc.querySelectorAll('.unsupported-link')];
+        assert(siteLinks.length === 3, `three supported sites listed (found ${siteLinks.length})`);
+        includes(siteLinks.map((a) => a.textContent).join(' '), 'ChatGPT');
+        includes(siteLinks.map((a) => a.textContent).join(' '), 'Gemini');
+        includes(siteLinks.map((a) => a.textContent).join(' '), 'Claude');
+        includes(unsupportedDoc.querySelector('.unsupported-more').textContent, 'more coming soon');
+        assert(unsupportedDoc.documentElement.dataset.theme === 'dark', 'unsupported-site popup uses dark appearance');
+        assert(unsupportedDoc.documentElement.dataset.site === 'default', 'unsupported sites use the default fallback palette');
+        assert(unsupported.contentWindow.getComputedStyle(unsupportedDoc.documentElement).getPropertyValue('--atc-highlight').trim() === '#10A37F', 'unsupported fallback uses the ChatGPT brand accent');
+
+        // Hint points users to the in-chat category arc.
+        includes(doc.body.textContent, 'Pick a category from the chat box', 'hint references the in-chat category arc');
+        includes(doc.body.textContent, 'Image OCR', 'hint names the OCR category');
+        return 'history and settings popup ok';
+      });
+
+      /* -------------------------------------------------------------- */
+      /* 6. In-chat hover arc: native "+" hover → 3-icon arc → picker    */
+      /* -------------------------------------------------------------- */
+      await test('chat page: hover native attach icon → 3-icon radial arc → picker → chunks → toast', async () => {
+        // Realistic on-screen composer + native attachment button ("Add files and more").
+        const composer = document.createElement('div');
+        composer.id = 'prompt-textarea';
+        composer.contentEditable = 'true';
+        composer.style.cssText =
+          'position:fixed;bottom:40px;left:80px;width:320px;height:60px;background:#fff;color:#111;';
+        document.body.appendChild(composer);
+
+        const nativeAttach = document.createElement('button');
+        nativeAttach.setAttribute('aria-label', 'Add files and more');
+        nativeAttach.style.cssText =
+          'position:fixed;bottom:48px;left:32px;width:40px;height:40px;border-radius:50%;';
+        document.body.appendChild(nativeAttach);
+
+        window.__ATC.ui.positionButton();
+        assert(!window.__ATC.ui.visible, 'radial arc stays hidden until native attach button is hovered');
+
+        // Hover over the native attachment button → 3-icon radial arc fans out around it.
+        nativeAttach.dispatchEvent(new MouseEvent('mouseenter', { bubbles: true }));
+        let btns = [];
+        for (let i = 0; i < 20 && btns.length < 3; i++) {
+          await new Promise((r) => setTimeout(r, 50));
+          if (window.__ATC.ui.visible) {
+            btns = [...document.getElementById('atc-attach-host').shadowRoot.querySelectorAll('.btn')];
+          }
+        }
+        assert(btns.length === 5, `expected 5 radial arc buttons (doc, slides, sheet, image, data), got ${btns.length}`);
+        const kinds = btns.map((b) => b.getAttribute('data-kind'));
+        assert(
+          kinds[0] === 'doc' && kinds[1] === 'slides' && kinds[2] === 'sheet' && kinds[3] === 'image' && kinds[4] === 'data',
+          `expected doc/slides/sheet/image/data arc icons, got ${kinds.join(',')}`
+        );
+        const btn = btns[0];
+        assert(
+          typeof window.__ATCdom === 'undefined' &&
+          typeof window.__ATCui === 'undefined' &&
+          typeof window.__ATCpicker === 'undefined',
+          'no intermediate window.__ATC* globals leaked'
+        );
+
+        // Program the runtime mock: record every message the picker sends and
+        // answer like the offscreen engine would.
+        const sent = [];
+        window.__mockRuntimeResponder = async (msg) => {
+          sent.push(msg);
+          if (msg.type === 'ATC_OFFSCREEN_ENSURE' || msg.type === 'ATC_CHUNK') return { ok: true };
+          if (msg.type === 'ATC_RUN') return { ok: true };
+          return null;
+        };
+
+        // Click attach → the page owns a hidden file input.
+        btn.click();
+        const input = document.documentElement.querySelector('input[type="file"]');
+        assert(input, 'hidden file input should exist after clicking attach');
+        assert(input.multiple, 'the picker accepts multiple files');
+        assert(input.style.display !== 'none', 'the input stays rendered (display:none blocks the native picker)');
+        assert(input.style.opacity === '0', 'the input stays visually hidden');
+
+        // Simulate the user picking one file.
+        const content = 'Picked via the in-chat attach button.\nLocal only.';
+        const pick = new DataTransfer();
+        pick.items.add(mkFile('attach-test.txt', content, 'text/plain'));
+        input.files = pick.files;
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+
+        // Wait until the batch reaches ATC_RUN.
+        for (let i = 0; i < 50; i++) {
+          await new Promise((r) => setTimeout(r, 100));
+          if (sent.some((m) => m.type === 'ATC_RUN')) break;
+        }
+
+        // Message sequence: ensure → chunk → run.
+        const types = sent.map((m) => m.type);
+        const iE = types.indexOf('ATC_OFFSCREEN_ENSURE');
+        const iC = types.indexOf('ATC_CHUNK');
+        const iR = types.indexOf('ATC_RUN');
+        assert(iE !== -1 && iC !== -1 && iR !== -1, `expected ensure/chunk/run, saw: ${types.join(', ')}`);
+        assert(iE < iC && iC < iR, 'ensure must precede the chunk, the chunk must precede run');
+
+        // The chunk must carry the exact bytes (decode the base64 and compare).
+        const chunk = sent[iC];
+        const expected = new TextEncoder().encode(content);
+        assert(chunk.name === 'attach-test.txt', 'chunk carries the file name');
+        assert(chunk.mime === 'text/plain', 'chunk carries the mime type');
+        assert(chunk.size === expected.length, 'chunk carries the size');
+        assert(chunk.index === 0 && chunk.total === 1, 'a small file is exactly one chunk');
+        const bin = atob(chunk.b64);
+        assert(bin.length === expected.length, 'decoded length matches');
+        for (let i = 0; i < bin.length; i++) {
+          assert(bin.charCodeAt(i) === expected[i], `byte ${i} must round-trip exactly`);
+        }
+
+        // The chunk and the run message belong to one batch.
+        const run = sent[iR];
+        assert(chunk.batchId && chunk.batchId === run.batchId, 'batch ids must match across messages');
+
+        // The in-page toast is visible and names the picked file.
+        const toast = document.getElementById('atc-toast-host').shadowRoot.querySelector('.toast');
+        assert(toast.classList.contains('visible'), 'the batch toast should be visible');
+        includes(toast.textContent, 'attach-test.txt', 'toast lists the picked file');
+
+        // Simulate the engine delivering the final 'done' toast via ATC_UI:
+        // Copy Markdown + .md download buttons must render inside the toast.
+        window.__messageListeners[0](
+          {
+            type: 'ATC_UI',
+            batch: {
+              id: run.batchId,
+              phase: 'done',
+              count: 1,
+              files: [{ name: 'attach-test.txt', state: 'done', words: 8 }],
+              message: 'Inserted into ChatGPT',
+              full: '# Full markdown body',
+            },
+          },
+          {},
+          () => {}
+        );
+        assert(toast.querySelector('[data-act="copy"]'), 'done toast offers Copy Markdown');
+        assert(toast.querySelector('[data-act="dl"]'), 'done toast offers .md download');
+
+        composer.remove();
+        nativeAttach.remove();
+        return 'hover-arc (3 icons) + ensure→chunk→run + toast actions verified';
+      });
+
+      await test('busy spinner marks the picked category instead of always Docs', async () => {
+        const ui = window.__ATC.ui;
+        const btns = [...document.getElementById('atc-attach-host').shadowRoot.querySelectorAll('.btn')];
+        const byKind = (kind) => btns.find((b) => b.getAttribute('data-kind') === kind);
+        assert(byKind('doc') && byKind('image'), 'docs and image buttons exist');
+
+        ui.setBusy(true, 'image');
+        assert(byKind('image').querySelector('.spin'), 'image button shows the spinner for an image batch');
+        assert(!byKind('doc').querySelector('.spin'), 'docs button must not show the spinner for an image batch');
+
+        ui.setBusy(false, 'image');
+        assert(!byKind('image').querySelector('.spin'), 'spinner clears when the batch finishes');
+        assert(byKind('image').querySelector('svg'), 'image icon is restored');
+        assert(byKind('doc').querySelector('svg'), 'docs icon is restored');
+        return 'busy spinner targets the picked category';
+      });
+
+      await test('orphaned content script asks for a refresh instead of waiting for the engine', async () => {
+        const originalId = window.chrome.runtime.id;
+        window.chrome.runtime.id = undefined;
+        try {
+          await window.__ATC.picker.runBatch([mkFile('orphan.txt', 'x', 'text/plain')]);
+          const toast = document.getElementById('atc-toast-host').shadowRoot.querySelector('.toast');
+          assert(toast.classList.contains('visible'), 'error toast is visible');
+          assert(toast.dataset.kind === 'error', `expected error toast, got ${toast.dataset.kind}`);
+          includes(toast.textContent, 'Refresh this page', 'error explains the page must be refreshed');
+        } finally {
+          window.chrome.runtime.id = originalId;
+        }
+        return 'orphaned context fails fast with a refresh hint';
+      });
+
+      /* -------------------------------------------------------------- */
+      /* 7. Toast lifecycle: compact progress, persistent failures,      */
+      /*    short success dismissal                                      */
+      /* -------------------------------------------------------------- */
+      await test('toast: compact progress, persistent errors/partials, short success dismissal', async () => {
+        const ui = window.__ATC.ui;
+        const toast = document.getElementById('atc-toast-host').shadowRoot.querySelector('.toast');
+
+        // Progress: compact panel with counter, bar, and dismiss control.
+        ui.toast({
+          id: 'toast-progress',
+          phase: 'converting',
+          files: [
+            { name: 'a.pdf', state: 'done', words: 12 },
+            { name: 'b.pdf', state: 'working' },
+          ],
+          message: 'Converting b.pdf…',
+        });
+        assert(toast.classList.contains('visible'), 'progress toast is visible');
+        assert(toast.dataset.kind === 'progress', `expected progress kind, got ${toast.dataset.kind}`);
+        includes(toast.textContent, 'Converting', 'progress title');
+        includes(toast.textContent, '1/2', 'progress counter');
+        assert(toast.querySelector('.bar'), 'progress toast shows a progress bar');
+        assert(toast.querySelector('.x'), 'toast has a dismiss control');
+
+        // Run timers immediately so any auto-dismiss is observable without waiting.
+        const delays = [];
+        const realSetTimeout = window.setTimeout;
+        window.setTimeout = (fn, ms, ...args) => {
+          delays.push(ms);
+          return realSetTimeout(fn, 0, ...args);
+        };
+        const tick = () => new Promise((r) => realSetTimeout(r, 20));
+        try {
+          ui.toast({
+            id: 'toast-error',
+            phase: 'error',
+            files: [{ name: 'broken.pdf', state: 'error', note: 'No extractable text in this PDF' }],
+            message: 'Conversion failed.',
+          });
+          await tick();
+          assert(toast.classList.contains('visible'), 'error toast stays visible');
+          assert(toast.dataset.kind === 'error', 'error toast kind');
+          includes(toast.textContent, 'broken.pdf', 'error toast names the file');
+          includes(toast.textContent, 'No extractable text', 'error toast keeps a concise reason');
+
+          ui.toast({
+            id: 'toast-partial',
+            phase: 'done',
+            count: 1,
+            files: [
+              { name: 'good.txt', state: 'done', words: 5 },
+              { name: 'bad.pdf', state: 'error', note: 'Unsupported scan' },
+            ],
+            stats: { failed: 1 },
+            message: 'Inserted into ChatGPT',
+            full: '# partial markdown',
+          });
+          await tick();
+          assert(toast.classList.contains('visible'), 'partial toast stays visible');
+          assert(toast.dataset.kind === 'partial', 'partial toast kind');
+          includes(toast.textContent, 'Inserted with issues', 'partial toast title');
+          includes(toast.textContent, '1 of 2 files converted', 'partial toast summary');
+          assert(toast.querySelector('[data-act="copy"]'), 'partial toast keeps Copy Markdown');
+
+          // Success dismisses itself after a short delay.
+          delays.length = 0;
+          ui.toast({
+            id: 'toast-success',
+            phase: 'done',
+            count: 1,
+            files: [{ name: 'good.txt', state: 'done', words: 5 }],
+            message: 'Inserted into ChatGPT',
+            full: '# markdown',
+          });
+          await tick();
+          assert(!toast.classList.contains('visible'), 'success toast dismisses automatically');
+          assert(delays.includes(8000), `success timeout should be short, saw ${delays.join(',')}`);
+        } finally {
+          window.setTimeout = realSetTimeout;
+        }
+
+        // A new batch replaces a dismissed or persistent toast.
+        ui.toast({
+          id: 'toast-replaced',
+          phase: 'converting',
+          files: [{ name: 'new.txt', state: 'working' }],
+          message: 'Converting new.txt…',
+        });
+        assert(toast.classList.contains('visible'), 'a new batch replaces the dismissed toast');
+        includes(toast.textContent, 'new.txt', 'new batch content wins');
+        ui.hideToast();
+        return 'progress/error/partial/success toast lifecycle verified';
+      });
+
+      const passed = results.filter((r) => r.ok).length;
+      const failed = results.length - passed;
+      log(`\n${passed} passed, ${failed} failed`);
+      return { passed, failed, results };
+    };
+
+    // Auto-run on load, but store the promise so the CDP driver (or a human
+    // opening this page) observes the SAME single run — never a second one.
+    window.__harnessPromise = window.runHarness().then((r) => {
+      document.title = `HARNESS ${r.passed}/${r.passed + r.failed}`;
+      return r;
+    });
+  </script>
+</body>
+</html>

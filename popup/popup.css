@@ -1,0 +1,136 @@
+:root {
+  --atc-bg-main: #FFFFFF; --atc-bg-sidebar: #F9F9F9; --atc-bg-elevated: #F4F4F4; --atc-bg-code: #F7F7F8;
+  --atc-text-primary: #0D0D0D; --atc-text-secondary: #5D5D5D; --atc-text-muted: #8E8EA0;
+  --atc-border-subtle: #E5E5E5; --atc-border-default: #D9D9E3;
+  --atc-accent-button: #0D0D0D; --atc-accent-button-text: #FFFFFF; --atc-highlight: #3566F0;
+  --bg: var(--atc-bg-main); --surface: var(--atc-bg-elevated); --text: var(--atc-text-primary);
+  --muted: var(--atc-text-secondary); --border: var(--atc-border-subtle); --accent: var(--atc-highlight);
+  color-scheme: light; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+:root[data-theme="dark"] {
+  --atc-bg-main: #212121; --atc-bg-sidebar: #171717; --atc-bg-elevated: #2F2F2F; --atc-bg-code: #0D0D0D;
+  --atc-text-primary: #ECECEC; --atc-text-secondary: #B4B4B4; --atc-text-muted: #8E8EA0;
+  --atc-border-subtle: #2F2F2F; --atc-border-default: #424242;
+  --atc-accent-button: #FFFFFF; --atc-accent-button-text: #0D0D0D; --atc-highlight: #3566F0;
+  --bg: var(--atc-bg-main); --surface: var(--atc-bg-elevated); --text: var(--atc-text-primary);
+  --muted: var(--atc-text-secondary); --border: var(--atc-border-subtle); --accent: var(--atc-highlight);
+  color-scheme: dark;
+}
+:root[data-site="chatgpt"] {
+  --atc-bg-main: #FFFFFF; --atc-bg-sidebar: #F9F9F9; --atc-bg-elevated: #F4F4F4; --atc-bg-code: #F7F7F8;
+  --atc-text-primary: #0D0D0D; --atc-text-secondary: #5D5D5D; --atc-text-muted: #8E8EA0;
+  --atc-border-subtle: #E5E5E5; --atc-border-default: #D9D9E3;
+  --atc-accent-button: #0D0D0D; --atc-accent-button-text: #FFFFFF; --atc-highlight: #3566F0;
+  --bg: var(--atc-bg-main); --surface: var(--atc-bg-elevated); --text: var(--atc-text-primary);
+  --muted: var(--atc-text-secondary); --border: var(--atc-border-subtle); --accent: var(--atc-highlight);
+  color-scheme: light;
+}
+:root[data-site="chatgpt"][data-theme="dark"] {
+  --atc-bg-main: #212121; --atc-bg-sidebar: #171717; --atc-bg-elevated: #2F2F2F; --atc-bg-code: #0D0D0D;
+  --atc-text-primary: #ECECEC; --atc-text-secondary: #B4B4B4; --atc-text-muted: #8E8EA0;
+  --atc-border-subtle: #2F2F2F; --atc-border-default: #424242;
+  --atc-accent-button: #FFFFFF; --atc-accent-button-text: #0D0D0D; --atc-highlight: #3566F0;
+  --bg: var(--atc-bg-main); --surface: var(--atc-bg-elevated); --text: var(--atc-text-primary);
+  --muted: var(--atc-text-secondary); --border: var(--atc-border-subtle); --accent: var(--atc-highlight);
+  color-scheme: dark;
+}
+:root[data-site="gemini"] {
+  --atc-bg-main: #FFFFFF; --atc-bg-sidebar: #F0F4F9; --atc-bg-elevated: #E9EEF6; --atc-bg-code: #F8FAFD;
+  --atc-text-primary: #1F1F1F; --atc-text-secondary: #444746; --atc-text-muted: #747775;
+  --atc-border-subtle: #E3E3E3; --atc-border-default: #C4C7C5;
+  --atc-accent-button: #0B57D0; --atc-accent-button-text: #FFFFFF; --atc-highlight: #1A73E8;
+  --bg: var(--atc-bg-main); --surface: var(--atc-bg-elevated); --text: var(--atc-text-primary);
+  --muted: var(--atc-text-secondary); --border: var(--atc-border-subtle); --accent: var(--atc-highlight);
+  color-scheme: light;
+}
+:root[data-site="gemini"][data-theme="dark"] {
+  --atc-bg-main: #131314; --atc-bg-sidebar: #1E1F20; --atc-bg-elevated: #282A2C; --atc-bg-code: #1E1F20;
+  --atc-text-primary: #E3E3E3; --atc-text-secondary: #C4C7C5; --atc-text-muted: #8E918F;
+  --atc-border-subtle: #282A2C; --atc-border-default: #444746;
+  --atc-accent-button: #A8C7FA; --atc-accent-button-text: #062E6F; --atc-highlight: #8AB4F8;
+  --bg: var(--atc-bg-main); --surface: var(--atc-bg-elevated); --text: var(--atc-text-primary);
+  --muted: var(--atc-text-secondary); --border: var(--atc-border-subtle); --accent: var(--atc-highlight);
+  color-scheme: dark;
+}
+:root[data-site="claude"] {
+  --atc-bg-main: #F5F4EF; --atc-bg-sidebar: #ECEAE3; --atc-bg-elevated: #FFFFFF; --atc-bg-code: #EEEDE7;
+  --atc-text-primary: #141413; --atc-text-secondary: #5E5D59; --atc-text-muted: #87867F;
+  --atc-border-subtle: #E2E0D8; --atc-border-default: #D1CFC5;
+  --atc-accent-button: #D97757; --atc-accent-button-text: #FFFFFF; --atc-highlight: #C6613F;
+  --bg: var(--atc-bg-main); --surface: var(--atc-bg-elevated); --text: var(--atc-text-primary);
+  --muted: var(--atc-text-secondary); --border: var(--atc-border-subtle); --accent: var(--atc-highlight);
+  color-scheme: light;
+}
+:root[data-site="claude"][data-theme="dark"] {
+  --atc-bg-main: #262624; --atc-bg-sidebar: #1F1E1D; --atc-bg-elevated: #30302E; --atc-bg-code: #191918;
+  --atc-text-primary: #ECEBE4; --atc-text-secondary: #B5B3AB; --atc-text-muted: #87867F;
+  --atc-border-subtle: #333330; --atc-border-default: #454440;
+  --atc-accent-button: #D97757; --atc-accent-button-text: #FFFFFF; --atc-highlight: #E0876A;
+  --bg: var(--atc-bg-main); --surface: var(--atc-bg-elevated); --text: var(--atc-text-primary);
+  --muted: var(--atc-text-secondary); --border: var(--atc-border-subtle); --accent: var(--atc-highlight);
+  color-scheme: dark;
+}
+:root[data-site="default"], :root[data-site="default"][data-theme="light"] {
+  --atc-bg-main: #212121; --atc-bg-sidebar: #171717; --atc-bg-elevated: #2F2F2F; --atc-bg-code: #0D0D0D;
+  --atc-text-primary: #ECECEC; --atc-text-secondary: #B4B4B4; --atc-text-muted: #8E8EA0;
+  --atc-border-subtle: #2F2F2F; --atc-border-default: #424242;
+  --atc-accent-button: #FFFFFF; --atc-accent-button-text: #0D0D0D; --atc-highlight: #10A37F;
+  --bg: var(--atc-bg-main); --surface: var(--atc-bg-elevated); --text: var(--atc-text-primary);
+  --muted: var(--atc-text-secondary); --border: var(--atc-border-subtle); --accent: var(--atc-highlight);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { width: 340px; min-height: 180px; max-height: 600px; margin: 0; padding: 0; border: 0; color: var(--text); background: var(--bg); font: 13px/1.4 var(--font, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif); }
+body { position: relative; padding: 16px; }
+.topbar, .range-heading { display: flex; align-items: center; justify-content: space-between; }
+.brandmark { display: flex; justify-content: center; margin: 2px 0 12px; }
+.brandmark svg { display: block; width: 38px; height: 38px; }
+.topbar { min-height: 24px; margin-bottom: 10px; }
+.topbar[hidden] { display: none; }
+.topbar h1 { margin: 0; color: var(--muted); font-size: 13px; font-weight: 500; letter-spacing: 0.02em; }
+/* Brand lockup: lowercase "ani" with the outer letters in the site accent.
+   The "n" inherits surrounding text color, so a+i read as a subtle highlight. */
+.brand { font: inherit; letter-spacing: -0.01em; }
+.brand-hl { color: var(--accent); }
+.icon-button { display: grid; width: 32px; height: 32px; place-items: center; padding: 6px; border: 0; border-radius: 8px; color: var(--muted); background: transparent; cursor: pointer; }
+.icon-button:hover, .icon-button[aria-expanded="true"] { color: var(--text); background: var(--surface); }
+.icon-button svg { width: 19px; height: 19px; }
+.settings-panel { position: absolute; z-index: 2; left: 12px; bottom: 54px; width: 250px; padding: 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg); box-shadow: 0 8px 28px #0003; }
+.settings-panel[hidden] { display: none; }
+.range-field { display: flex; flex-direction: column; gap: 11px; }
+.range-field + .range-field { margin-top: 18px; }
+.range-heading { font-size: 12px; font-weight: 500; }
+.range-heading output { color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+input[type="range"] { width: 100%; height: 4px; margin: 0; accent-color: var(--accent); cursor: pointer; }
+.text-button { border: 0; padding: 3px 0; color: var(--accent); background: transparent; font: inherit; font-size: 11px; cursor: pointer; }
+.text-button:disabled { display: none; }
+.history-entries { display: flex; flex-direction: column; gap: 3px; max-height: 300px; overflow-y: auto; }
+.empty-state { display: none; }
+body.is-empty .empty-state { display: flex; align-items: center; justify-content: center; min-height: 320px; color: var(--muted); }
+.empty-state img { width: 112px; height: 112px; }
+/* Box art is black-on-transparent: invert it on dark appearances. */
+:root[data-theme="dark"] .empty-state img { filter: invert(1); }
+body.is-empty #historyEntries,
+body.is-empty #historyStatus { display: none; }
+body.is-empty #clearHistoryButton { display: none; }
+.history-row { display: flex; align-items: stretch; gap: 4px; min-width: 0; }
+.history-entry { flex: 1; min-width: 0; padding: 8px; border: 1px solid transparent; border-radius: 8px; color: var(--text); background: transparent; text-align: left; cursor: pointer; }
+.history-entry:hover, .history-entry:focus-visible { outline: none; background: var(--surface); }
+.history-date { display: block; color: var(--muted); font-size: 10px; }
+.history-preview { display: block; overflow: hidden; margin-top: 2px; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.copy-entry { display: grid; width: 30px; flex: none; place-items: center; border: 0; border-radius: 8px; color: var(--muted); background: transparent; cursor: pointer; opacity: 0; }
+.copy-entry svg { width: 15px; height: 15px; }
+.history-row:hover .copy-entry, .copy-entry:focus-visible { opacity: 1; }
+.history-status { min-height: 12px; margin-top: 4px; color: var(--muted); font-size: 10px; }
+.footer { display: flex; align-items: center; gap: 6px; margin-top: 7px; }
+.footer[hidden] { display: none; }
+.unsupported[hidden] { display: none; }
+.unsupported { padding: 2px 0 8px; }
+.unsupported-heading { margin: 0 0 8px; color: var(--muted); font-size: 11px; font-weight: 500; }
+.unsupported-list { display: flex; flex-direction: column; gap: 2px; }
+.unsupported-link { display: flex; align-items: center; justify-content: space-between; padding: 9px 10px; border-radius: 8px; color: var(--text); font-size: 13px; font-weight: 500; text-decoration: none; }
+.unsupported-link:hover, .unsupported-link:focus-visible { outline: none; background: var(--surface); }
+.unsupported-link svg { width: 15px; height: 15px; color: var(--muted); }
+.unsupported-link:hover svg, .unsupported-link:focus-visible svg { color: var(--accent); }
+.unsupported-more { margin: 10px 0 0; color: var(--muted); font-size: 11px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }

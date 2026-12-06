@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>ani — offscreen conversion engine</title>
+  <!--
+    The invisible workhorse: runs the same converter pipeline as the popup
+    (pdf.js worker, Tesseract OCR, all bundled engines) without any UI.
+    Files arrive from the chat page's content script as base64 chunks
+    (ATC_CHUNK), conversion runs on ATC_RUN, and progress/results flow back
+    to the originating tab via the standard bridge contract.
+  -->
+</head>
+<body>
+  <!-- Vendored engines: UMD globals (JSZip, mammoth, XLSX, Turndown, Tesseract) -->
+  <script src="../vendor/jszip/jszip.min.js"></script>
+  <script src="../vendor/mammoth/mammoth.browser.min.js"></script>
+  <script src="../vendor/xlsx/xlsx.full.min.js"></script>
+  <script src="../vendor/turndown/turndown.js"></script>
+  <script src="../vendor/turndown/turndown-plugin-gfm.js"></script>
+  <script src="../vendor/tesseract/tesseract.min.js"></script>
+
+  <script type="module" src="offscreen.js"></script>
+</body>
+</html>

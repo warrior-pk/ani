@@ -1,0 +1,30 @@
+{
+  "compilerOptions": {
+    "target": "ES2023",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "rootDir": ".",
+    "outDir": "build",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "types": ["chrome", "node"],
+    "strict": true,
+    "noImplicitAny": true,
+    "skipLibCheck": true,
+    "allowJs": false,
+    "noEmit": false,
+    "declaration": false,
+    "sourceMap": false
+  },
+  "include": [
+    "global.d.ts",
+    "background/**/*.ts",
+    "content/**/*.ts",
+    "offscreen/**/*.ts",
+    "popup/**/*.ts"
+  ],
+  "exclude": [
+    "node_modules",
+    "vendor",
+    "tools"
+  ]
+}

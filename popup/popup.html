@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <title>ani</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header class="brandmark" aria-label="ani">
+      <svg viewBox="0 0 128 128" width="38" height="38" aria-hidden="true" focusable="false">
+        <defs>
+          <linearGradient id="ani-tile" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#1f1f27"/>
+            <stop offset="1" stop-color="#0a0a0d"/>
+          </linearGradient>
+          <linearGradient id="ani-sheen" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#ffffff" stop-opacity="0.13"/>
+            <stop offset="0.45" stop-color="#ffffff" stop-opacity="0"/>
+          </linearGradient>
+        </defs>
+        <rect x="4" y="4" width="120" height="120" rx="30" fill="url(#ani-tile)"/>
+        <rect x="4" y="4" width="120" height="120" rx="30" fill="url(#ani-sheen)"/>
+        <rect x="5" y="5" width="118" height="118" rx="29" fill="none" stroke="#ffffff" stroke-opacity="0.16"/>
+        <g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="9">
+          <circle cx="40" cy="67" r="12" stroke="#f2f5f8"/>
+          <line x1="52" y1="55" x2="52" y2="81" stroke="#5ac8fa"/>
+          <path d="M67 81 V63 C67 57 71 53.5 76.5 53.5 C82 53.5 86 57 86 63 V81" stroke="#f2f5f8"/>
+          <line x1="99" y1="62" x2="99" y2="81" stroke="#5ac8fa"/>
+        </g>
+        <rect x="94.5" y="42.5" width="9" height="9" rx="3" fill="#5ac8fa"/>
+      </svg>
+    </header>
+    <header class="topbar" id="historyTopbar">
+      <h1>Recent</h1>
+      <button id="clearHistoryButton" class="text-button" type="button" title="Clear history" aria-label="Clear history">Clear</button>
+    </header>
+
+    <section id="settingsPanel" class="settings-panel" aria-label="Settings" hidden>
+      <label class="range-field">
+        <span class="range-heading"><span>Size</span><output id="insertLimitValue" for="insertLimitRange"></output></span>
+        <input id="insertLimitRange" type="range" min="0" max="4" step="1" aria-label="Insert size limit" />
+      </label>
+      <label class="range-field">
+        <span class="range-heading"><span>History count</span><output id="historyLimitValue" for="historyLimitRange"></output></span>
+        <input id="historyLimitRange" type="range" min="0" max="4" step="1" aria-label="History count" />
+      </label>
+    </section>
+
+    <main id="historyMain">
+      <div class="empty-state" id="emptyState" hidden>
+        <img class="empty-box" src="box.png" alt="" width="112" height="112" />
+        <span class="sr-only">No conversions yet</span>
+      </div>
+      <div id="historyEntries" class="history-entries" aria-live="polite"></div>
+      <p id="historyStatus" class="history-status" role="status" aria-live="polite"></p>
+    </main>
+
+    <section id="unsupportedPanel" class="unsupported" aria-label="Supported sites" hidden>
+      <p class="unsupported-heading">Continue on</p>
+      <nav class="unsupported-list" aria-label="Supported chat sites">
+        <a class="unsupported-link" href="https://chatgpt.com/" data-url="https://chatgpt.com/">
+          <span>ChatGPT</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>
+        </a>
+        <a class="unsupported-link" href="https://gemini.google.com/" data-url="https://gemini.google.com/">
+          <span>Gemini</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>
+        </a>
+        <a class="unsupported-link" href="https://claude.ai/" data-url="https://claude.ai/">
+          <span>Claude</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>
+        </a>
+      </nav>
+      <p class="unsupported-more">More chats on the way.</p>
+    </section>
+
+    <footer id="popupFooter" class="footer">
+      <button id="settingsButton" class="icon-button" type="button" aria-label="Settings" aria-expanded="false" aria-controls="settingsPanel" title="Settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+      </button>
+    </footer>
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>
