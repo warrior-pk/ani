@@ -134,9 +134,10 @@ supported, surfaces go frosted so the site behind tints them:
   transparent gutter renders as a gray frame; cohesion comes from the
   per-site solid palette, not transparency.
 - **In-page toast, attach buttons, tips, and action buttons**
-  (`content/ui.ts`) — solid `background` declarations are kept first, then
-  overridden with 80–90% opaque `color-mix` versions so the pre-existing
-  `backdrop-filter` blur actually picks up the site behind them.
+  (`content/appearance.ts` for the palette, `content/attach.ts` and
+  `content/toast.ts` for the surfaces) — solid `background` declarations are
+  kept first, then overridden with 80–90% opaque `color-mix` versions so the
+  pre-existing `backdrop-filter` blur actually picks up the site behind them.
 
 ## CSS token contract
 
@@ -167,9 +168,10 @@ supported, surfaces go frosted so the site behind tints them:
   `:root[data-site="claude"]` / `[data-theme="dark"]` are the Gemini and
   Claude palettes, and `:root[data-site="default"]` is the unsupported-page
   fallback (always dark).
-- **`content/ui.ts`** (`PROFILE_CSS`) — the same tokens scoped to `[data-site]`
-  and `.toast` inside the two shadow roots. `applyTheme()` sets `data-site`
-  (`default` on unsupported pages) and `data-theme` on each surface.
+- **`content/appearance.ts`** (`PROFILE_CSS`) — the same tokens scoped to
+  `[data-site]` and `.toast` inside the two shadow roots. `applyTheme()` sets
+  `data-site` (`default` on unsupported pages) and `data-theme` on each
+  registered surface.
 
 Both definitions use the same token names and values. Keep them aligned when
 changing a palette; the browser harness checks the popup values and the
@@ -179,9 +181,9 @@ unsupported-site fallback.
 
 1. Add the platform adapter in `content/platforms/`.
 2. Add its host permission and content-script match in `manifest.json`.
-3. Add the site id to `content/ui.ts` (`SiteId`, `siteId()`), `popup/settings.ts`
+3. Add the site id to `content/appearance.ts` (`SiteId`, `siteId()`), `popup/settings.ts`
    (`SITE_IDS`), and `popup/popup.ts` (`activeSite()`).
 4. Add a light and dark palette block to both `popup/popup.css` and
-   `PROFILE_CSS` in `content/ui.ts`, using the token names above.
+   `PROFILE_CSS` in `content/appearance.ts`, using the token names above.
 5. Extend the browser harness with the new site's popup palette and history
    partition checks.

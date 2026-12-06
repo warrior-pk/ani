@@ -1,13 +1,14 @@
 /**
  * File intake from the chat page. A hidden <input type="file"> gives the picker
  * a real user gesture; picked files stream to the offscreen engine as base64
- * chunks (chrome.runtime messaging is JSON-only). Exposes `__ATC.picker`.
+ * chunks (chrome.runtime messaging is JSON-only) via the shared transfer
+ * module (`transfer.js`, loaded ahead of this file). Exposes `__ATC.picker`.
  */
 (() => {
   window.__ATC = (window.__ATC || {}) as any;
   if (window.__ATC.picker) return;
 
-  const CHUNK_BYTES = 1.5 * 1024 * 1024;
+  const CHUNK_BYTES = window.__ATC.transfer.CHUNK_BYTES;
   const SEND_TIMEOUT = 60000;
   const ENSURE_BUDGET = 30000; // cold service-worker wake + engine boot
   const ENSURE_RETRY_MS = 500;
@@ -196,13 +197,7 @@
   }
 
   function bytesToBase64(buffer: ArrayBuffer | Uint8Array) {
-    const bytes = buffer instanceof Uint8Array ? buffer : new Uint8Array(buffer);
-    let binary = '';
-    const STEP = 0x8000;
-    for (let i = 0; i < bytes.length; i += STEP) {
-      binary += String.fromCharCode(...Array.from(bytes.subarray(i, i + STEP)));
-    }
-    return btoa(binary);
+    return window.__ATC.transfer.bytesToBase64(buffer);
   }
 
   window.__ATC.picker = { openPicker, runBatch, bytesToBase64 };

@@ -7,8 +7,10 @@
  * extra rows that file kind actually has.
  */
 import { cleanMd, truncateText } from './converters/util.js';
+import { extOf } from './converters/identify.js';
 import type { ExtensionSettings } from './settings.js';
 import type { BatchEntry } from './converters/index.js';
+import type { ConverterMeta } from './converters/types.js';
 
 const FILE_KIND_LABELS: Record<string, string> = {
   pdf: 'PDF document',
@@ -33,31 +35,7 @@ const FILE_KIND_LABELS: Record<string, string> = {
   text: 'Text',
 };
 
-interface LabeledResult {
-  error?: unknown;
-  markdown?: string;
-  warnings?: string[];
-  meta?: {
-    kind?: string;
-    pages?: unknown;
-    ocrPages?: unknown;
-    sheets?: unknown;
-    slides?: unknown;
-    tables?: unknown;
-    chapters?: unknown;
-    title?: unknown;
-    entries?: unknown;
-    total?: unknown;
-    rows?: unknown;
-    dims?: unknown;
-    ocr?: unknown;
-    confidence?: unknown;
-  };
-  stats?: { words?: unknown; chars?: unknown };
-  file: { name: string };
-}
-
-const kindLabel = (r: LabeledResult): string => FILE_KIND_LABELS[r.meta?.kind || ''] || 'file';
+const kindLabel = (r: BatchEntry): string => FILE_KIND_LABELS[r.meta?.kind || ''] || 'file';
 
 /**
  * File names are rendered inside Markdown code spans, where backslash
@@ -70,10 +48,7 @@ const escapeName = (name: string): string => name.replace(/`/g, "'");
 const cell = (value: string): string =>
   value.replace(/\|/g, '\\|').replace(/\r?\n/g, '<br>');
 
-const extOfFile = (name: string): string => {
-  const m = /\.([a-z0-9]+)$/i.exec(name.trim());
-  return m ? m[1].toLowerCase() : '';
-};
+const extOfFile = extOf;
 
 const asCount = (value: unknown): number | null =>
   typeof value === 'number' && Number.isFinite(value) ? value : null;
@@ -92,8 +67,8 @@ const fmtChars = (value: unknown): string => {
  * Uniform OCR status for every file: a confidence score when local OCR ran,
  * otherwise an explicit N/A so the field is never ambiguously absent.
  */
-function ocrField(r: LabeledResult): string {
-  const meta = r.meta || {};
+function ocrField(r: BatchEntry): string {
+  const meta: ConverterMeta = r.meta || { kind: "" };
   if (meta.kind === 'image') {
     if (meta.ocr === true) {
       const confidence = asCount(meta.confidence);
@@ -111,8 +86,8 @@ function ocrField(r: LabeledResult): string {
 }
 
 /** Extra rows only for the file kinds that actually have them. */
-function extraRows(r: LabeledResult): Array<[string, string]> {
-  const meta = r.meta || {};
+function extraRows(r: BatchEntry): Array<[string, string]> {
+  const meta: ConverterMeta = r.meta || { kind: "" };
   const rows: Array<[string, string]> = [];
   if (typeof meta.title === 'string' && meta.title.trim()) rows.push(['Title', meta.title.trim()]);
   const pages = asCount(meta.pages);
@@ -148,7 +123,7 @@ export interface AssembledBundle {
   stats: { files: number; failed: number; words: number; chars: number; tokensEst: number };
 }
 
-function fileSection(r: LabeledResult, idx: number, total: number): string {
+function fileSection(r: BatchEntry, idx: number, total: number): string {
   const name = r.file.name;
   const ext = extOfFile(name);
   const rows: Array<[string, string]> = [
@@ -184,10 +159,10 @@ function fileSection(r: LabeledResult, idx: number, total: number): string {
 }
 
 export function assemble(
-  results: Array<LabeledResult | BatchEntry>,
+  results: BatchEntry[],
   settings: Pick<ExtensionSettings, 'insertLimit'>
 ): AssembledBundle {
-  const okResults = results.filter((r) => !r.error && (r as LabeledResult).markdown);
+  const okResults = results.filter((r) => !r.error && r.markdown);
   const failed = results.filter((r) => r.error);
 
   const headerLines: string[] = [];
@@ -203,7 +178,7 @@ export function assemble(
     );
   }
 
-  const sections = okResults.map((r, idx) => fileSection(r as LabeledResult, idx, okResults.length));
+  const sections = okResults.map((r, idx) => fileSection(r, idx, okResults.length));
 
   const full = cleanMd(headerLines.join('\n') + '\n\n' + sections.join('\n\n')).trim();
 
@@ -217,7 +192,7 @@ export function assemble(
     stats: {
       files: okResults.length,
       failed: failed.length,
-      words: okResults.reduce((n, r) => n + (asCount((r.stats as { words?: unknown } | undefined)?.words) || 0), 0),
+      words: okResults.reduce((n, r) => n + (asCount(r.stats?.words) || 0), 0),
       chars,
       tokensEst: Math.round(chars / 4),
     },

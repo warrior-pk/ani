@@ -60,7 +60,7 @@ const mammoth = loadUmdExport('vendor/mammoth/mammoth.browser.min.js', 'mammoth'
 const TurndownService = loadUmdExport('vendor/turndown/turndown.js', 'TurndownService');
 const turndownPluginGfm = loadUmdExport('vendor/turndown/turndown-plugin-gfm.js', 'turndownPluginGfm');
 
-const { registerEngines } = await import(join(root, 'popup', 'converters', 'engines.js'));
+const { registerEngines, ocrImage, renderToCanvas } = await import(join(root, 'popup', 'converters', 'engines.js'));
 registerEngines({
   XLSX,
   JSZip,
@@ -637,6 +637,38 @@ await test('OCR cleanup works without confidence data (drops only clear garbage)
   includes(out, 'Real heading here');
   assert(!out.includes('Bh'), 'icon fragment should be filtered');
   assert(!out.includes('. py'), 'symbol scrap should be filtered');
+});
+
+await test('OCR engine substitutes via registerEngines (no window.Tesseract)', async () => {
+  registerEngines({
+    Tesseract: {
+      createWorker: async () => ({
+        recognize: async () => ({
+          data: {
+            text: 'INJECTED 42',
+            confidence: 88,
+            words: [
+              { text: 'INJECTED', confidence: 90 },
+              { text: '42', confidence: 86 },
+            ],
+          },
+        }),
+      }),
+    },
+    createCanvas: (width, height) => ({ width, height, getContext: () => ({}) }),
+  });
+  const ocr = await ocrImage({ fake: 'canvas' });
+  eq(ocr.text, 'INJECTED 42');
+  eq(Math.round(ocr.confidence), 88);
+  const canvas = await renderToCanvas(
+    {
+      getViewport: ({ scale }) => ({ width: 100 * scale, height: 50 * scale }),
+      render: () => ({ promise: Promise.resolve() }),
+    },
+    2
+  );
+  eq(canvas.width, 200);
+  eq(canvas.height, 100);
 });
 
 await test('bundle: filenames with underscores render without backslash noise', () => {

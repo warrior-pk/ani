@@ -10,15 +10,29 @@
 
   // Batch ids already inserted into this page's composer (bounded: a page
   // session only needs recent ones; a fresh run always mints a new id).
-  const deliveredBatches = new Set<string>();
   const MAX_DELIVERED_BATCHES = 50;
-  function rememberDeliveredBatch(batchId: string) {
-    deliveredBatches.add(batchId);
-    if (deliveredBatches.size > MAX_DELIVERED_BATCHES) {
-      const oldest = deliveredBatches.values().next().value;
-      if (oldest !== undefined) deliveredBatches.delete(oldest);
-    }
-  }
+
+  /**
+   * Bounded set of already-inserted batch ids: the engine retries the tab
+   * relay when a response is lost, so a redelivered batch must never append
+   * a second copy. Only successful inserts are recorded, so a genuinely
+   * failed first attempt still retries normally. Exposed as a factory for
+   * the harness; the bridge holds the single page-level instance below.
+   */
+  const createDeliveryCache = (limit: number) => {
+    const seen = new Set<string>();
+    return {
+      has: (batchId: string) => seen.has(batchId),
+      remember(batchId: string) {
+        seen.add(batchId);
+        if (seen.size > limit) {
+          const oldest = seen.values().next().value;
+          if (oldest !== undefined) seen.delete(oldest);
+        }
+      },
+    };
+  };
+  const deliveredBatches = createDeliveryCache(MAX_DELIVERED_BATCHES);
 
   const api = {
     register(adapter: any) {
@@ -79,6 +93,8 @@
         return null;
       }
     },
+
+    createDeliveryCache,
   };
 
   window.__ATC = Object.assign(window.__ATC || {}, api) as any;
@@ -153,7 +169,7 @@
       }
 
       if (result && result.ok) {
-        if (batchId) rememberDeliveredBatch(batchId);
+        if (batchId) deliveredBatches.remember(batchId);
         try {
           if (adapter.postInsert) adapter.postInsert(input);
         } catch {

@@ -9,3 +9,6 @@ package-lock.json
 # dev artifacts
 *.log
 .DS_Store
+
+# Understand-Anything knowledge graph (local analysis cache).
+.ua/

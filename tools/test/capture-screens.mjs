@@ -115,7 +115,7 @@ async function captureScreen(outFile, insertLimit) {
     `,
   });
   await send('Emulation.setDeviceMetricsOverride', {
-    width: 340,
+    width: 360,
     height: 300,
     deviceScaleFactor: 2,
     mobile: false,
@@ -130,7 +130,7 @@ async function captureScreen(outFile, insertLimit) {
   const { w, h } = JSON.parse(dims.result.result.value);
   const res = await send('Page.captureScreenshot', {
     format: 'png',
-    clip: { x: 0, y: 0, width: Math.min(w, 340), height: Math.max(180, h), scale: 2 },
+    clip: { x: 0, y: 0, width: Math.min(w, 360), height: Math.max(180, h), scale: 2 },
     captureBeyondViewport: true,
   });
   const buf = Buffer.from(res.result.data, 'base64');

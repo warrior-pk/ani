@@ -48,16 +48,21 @@ for (const [i, cs] of (manifest.content_scripts || []).entries()) {
 }
 
 // Every content-script bundle must include the bridge (the adapter runtime)
-// and the in-page UI + picker, in dependency order.
+// and the in-page surfaces + picker, in dependency order.
 for (const [i, cs] of (manifest.content_scripts || []).entries()) {
   const before = (a, b) => cs.js.indexOf(a) < cs.js.indexOf(b);
-  ok(`content_scripts[${i}] includes bridge + insert + ui + picker`,
+  ok(`content_scripts[${i}] includes bridge + insert + appearance + attach + toast + transfer + picker`,
     cs.js.includes('content/bridge.js') && cs.js.includes('content/insert.js') &&
-    cs.js.includes('content/ui.js') && cs.js.includes('content/picker.js'));
+    cs.js.includes('content/appearance.js') && cs.js.includes('content/attach.js') &&
+    cs.js.includes('content/toast.js') && cs.js.includes('content/transfer.js') &&
+    cs.js.includes('content/picker.js'));
   ok(`content_scripts[${i}] loads in dependency order`,
     before('content/insert.js', 'content/bridge.js') &&
-    before('content/bridge.js', 'content/ui.js') &&
-    before('content/ui.js', 'content/picker.js') &&
+    before('content/bridge.js', 'content/appearance.js') &&
+    before('content/appearance.js', 'content/attach.js') &&
+    before('content/attach.js', 'content/toast.js') &&
+    before('content/toast.js', 'content/transfer.js') &&
+    before('content/transfer.js', 'content/picker.js') &&
     cs.js[cs.js.length - 1].startsWith('content/platforms/'));
 }
 

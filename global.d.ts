@@ -15,6 +15,7 @@ export interface ATCDomNamespace {
   findAttachButton(adapter: ATCPlatformAdapter, composer?: HTMLElement | null): HTMLElement | null;
   findGenericComposer(): HTMLElement | null;
   insertInto(el: HTMLElement, text: string): { ok: boolean; method: string; insertedChars: number; note?: string };
+  verifyGrowth(beforeLen: number, afterLen: number, textLen: number): boolean;
 }
 
 export interface ATCBatchFileView {
@@ -55,6 +56,17 @@ export interface ATCUiNamespace {
   readonly visible: boolean;
 }
 
+export interface ATCAppearanceNamespace {
+  /** Fixed top-layer z-index shared by every in-page surface. */
+  topZ: string;
+  /** The platform appearance profile stylesheet for shadow-DOM surfaces. */
+  profileCss: string;
+  siteId(): 'chatgpt' | 'gemini' | 'claude' | null;
+  isDark(): boolean;
+  registerSurface(el: HTMLElement): void;
+  applyTheme(): void;
+}
+
 export interface ATCPickerNamespace {
   openPicker(accept?: string, kind?: string): void;
   runBatch(files: File[]): Promise<void>;
@@ -64,6 +76,8 @@ export interface ATCPickerNamespace {
 export interface ATCRuntime {
   gen?: string | null;
   dom: ATCDomNamespace;
+  appearance: ATCAppearanceNamespace;
+  transfer: import('./popup/chunk-codec.js').ATCTransferCodec;
   ui: ATCUiNamespace;
   picker: ATCPickerNamespace;
   register(adapter: ATCPlatformAdapter): void;
@@ -71,6 +85,7 @@ export interface ATCRuntime {
   active(): ATCPlatformAdapter | null;
   getComposer(): HTMLElement | null;
   getAttachButton(): HTMLElement | null;
+  createDeliveryCache(limit: number): { has(batchId: string): boolean; remember(batchId: string): void };
 }
 
 declare global {

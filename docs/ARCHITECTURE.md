@@ -18,7 +18,7 @@ and global and per-site history retention settings.
 
 ```
 ┌─ chat page (content scripts) ─────────────────────────────┐
-│  ui.js: attach above the composer + status toast          │
+│  attach + toast: arc above composer + status toast         │
 │    │ click (real gesture → native picker allowed)          │
 │    ▼                                                       │
 │  picker.js: readiness handshake (ATC_OFFSCREEN_ENSURE)     │
@@ -98,10 +98,15 @@ in [`FORMATS.md`](FORMATS.md) and [`CONVERSION-STATUS.md`](CONVERSION-STATUS.md)
 - **`viewer.ts` + `viewer.html`** — read-only tab for one history entry by
   stable `id` (title and `.md` filename derived from first file + date),
   rendered with bundled Markdown + sanitizer only.
-- **`converters/index.js`** — the dispatcher. Extension → converter module
-  mapping, MIME fallbacks, unknown-format probing, an explicit
-  unsupported-format table with *reasoned* error messages, and a 150 MB
-  safety valve.
+- **`converters/index.js`** — the dispatcher: extension → converter module
+  mapping plus the batch pipeline (`convertFile`, `convertBatch`). Format
+  identification is delegated to `identify.js`; the 150 MB safety valve
+  stays here.
+- **`converters/identify.js`** — format identification: extension, MIME
+  fallback, magic-byte sniffing, ZIP container inspection, and
+  unknown-extension text probing behind one interface, with an explicit
+  unsupported-format table carrying *reasoned* error messages. Decides which
+  converter owns a file so the dispatcher only routes and runs.
 - **`converters/*.js`** — one module per format family, uniform contract:
   `convert(file, ctx) → { markdown, warnings, meta }` or a `ConverterError`
   with a user-facing message + hint. Shared helpers (table builder, fences,
@@ -109,7 +114,12 @@ in [`FORMATS.md`](FORMATS.md) and [`CONVERSION-STATUS.md`](CONVERSION-STATUS.md)
 - **`converters/engines.js`** — the only module that touches vendored
   libraries (pdf.js, Turndown, Tesseract). Paths resolve via
   `chrome.runtime.getURL` in the extension, or relative URLs in the test
-  harness, so the same code runs in both.
+  harness, so the same code runs in both. Raw engine handles stay internal;
+  converters use task-oriented entries (`openZip`, `readWorkbook`,
+  `extractDocxHtml`, `htmlToMarkdown`, `ocrImage`, `zipEntryNames`) plus the
+  DOM adapters (`parseDom`, `serializeXml`). Tesseract and the OCR canvas are
+  injectable through `registerEngines`, so Node tests substitute a fake
+  worker instead of needing the browser harness.
 - **`assemble.js`** — builds the final bundle: intro line, per-file numbered
   sections with kind/stats, inline warnings, end markers, failure notes.
   Produces both `full` (never cut) and `insertText` (capped at the
@@ -129,25 +139,34 @@ in [`FORMATS.md`](FORMATS.md) and [`CONVERSION-STATUS.md`](CONVERSION-STATUS.md)
   (ProseMirror on ChatGPT/Claude, Quill on Gemini consume it and update their
   internal model), `execCommand` second, direct mutation last. After insertion
   it dispatches `input`/`keyup` so the platform's send button enables, then
-  **verifies** the editable actually contains the text — a silent no-op is
-  reported as failure, never as success.
+  **verifies** the editable actually grew (`verifyGrowth` tolerates whitespace
+  normalisation but reports a silent no-op as failure), never as success.
 - **`bridge.js`** — the adapter runtime: registration, the messaging contract
-  (`ATC_PING`, `ATC_INSERT_MARKDOWN`, `ATC_UI`), error honesty. Adapters may
-  override any hook; defaults cover the common case.
-- **`ui.js`** — the in-page surface: a five-category radial arc (Docs,
-  Slides, Sheets, Image OCR, Data) anchored to the native attach control, plus
-  the batch status toast. Everything renders inside shadow DOM so neither side
-  can break the other. The arc and toast adopt the active site's palette and
-  follow its light or dark appearance automatically; see
-  [Appearance profiles](appearance-profiles.md). The toast stays compact:
-  progress shows a counter and bar, successful batches dismiss after a short
-  delay, and errors or partial batches remain until dismissed or replaced by a
-  new batch.
+  (`ATC_PING`, `ATC_INSERT_MARKDOWN`, `ATC_UI`), error honesty. At-least-once
+  delivery is deduped by a bounded batch-id cache, so a retried relay never
+  appends a second copy. Adapters may override any hook; defaults cover the
+  common case.
+- **`appearance.js`** — the platform appearance profile (see
+  [Appearance profiles](appearance-profiles.md)): per-site palette, light/dark
+  detection, and theme application for every in-page surface, which registers
+  itself here. Answers `ATC_GET_THEME` for the popup.
+- **`attach.js`** — the attach menu: a five-category radial arc (Docs,
+  Slides, Sheets, Image OCR, Data) anchored to the native attach control.
+  Renders inside shadow DOM so neither side can break the other.
+- **`toast.js`** — the batch status toast. Stays compact: progress shows a
+  counter and bar, successful batches dismiss after a short delay, and errors
+  or partial batches remain until dismissed or replaced by a new batch.
+  Copy Markdown hands over the full, never-truncated bundle.
+- **`transfer.js`** — the chunked transfer codec shared by the page and the
+  engine: base64 chunking (`ATC_CHUNK`, ~1.5 MB per message, ordered and
+  verified), reassembly, and the batch envelope. Import-free so it loads as
+  a classic content script ahead of the picker and as a side-effect import
+  for extension modules and tests (`popup/chunk-codec.js` is its typed
+  facade). One place owns the chunk size and envelope shape.
 - **`picker.js`** — the browse intake. The attach click opens a hidden
-  `<input type="file" multiple>`; picked files are streamed to the offscreen
-  engine as base64 chunks (`ATC_CHUNK`, ~1.5 MB per message, ordered and
-  verified), then `ATC_RUN` triggers conversion. A messaging watchdog makes
-  a dead engine an honest error instead of a hang.
+  `<input type="file" multiple>`; picked files stream to the offscreen
+  engine through the transfer module, then `ATC_RUN` triggers conversion.
+  A messaging watchdog makes a dead engine an honest error instead of a hang.
 - **`platforms/*.js`** — tiny declarative adapters (selectors + metadata).
 - **Generic composer fallback** — if adapter selectors miss, the bridge looks
   for a *composer-shaped* editable: lower half of the viewport, ≥40px tall,
@@ -255,8 +274,9 @@ or stale, so tabs that already run the current build are left alone.
    "host_permissions": ["https://www.perplexity.ai/*"],
    "content_scripts": [{
      "matches": ["https://www.perplexity.ai/*"],
-     "js": ["content/insert.js", "content/bridge.js", "content/ui.js",
-            "content/picker.js", "content/platforms/perplexity.js"],
+     "js": ["content/insert.js", "content/bridge.js", "content/appearance.js",
+             "content/attach.js", "content/toast.js", "content/transfer.js",
+             "content/picker.js", "content/platforms/perplexity.js"],
      "run_at": "document_idle"
    }]
    ```

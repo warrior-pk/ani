@@ -36,17 +36,17 @@
   "content_scripts": [
     {
       "matches": ["https://chatgpt.com/*", "https://chat.openai.com/*"],
-      "js": ["content/insert.js", "content/bridge.js", "content/ui.js", "content/picker.js", "content/platforms/chatgpt.js"],
+      "js": ["content/insert.js", "content/bridge.js", "content/appearance.js", "content/attach.js", "content/toast.js", "content/transfer.js", "content/picker.js", "content/platforms/chatgpt.js"],
       "run_at": "document_idle"
     },
     {
       "matches": ["https://claude.ai/*"],
-      "js": ["content/insert.js", "content/bridge.js", "content/ui.js", "content/picker.js", "content/platforms/claude.js"],
+      "js": ["content/insert.js", "content/bridge.js", "content/appearance.js", "content/attach.js", "content/toast.js", "content/transfer.js", "content/picker.js", "content/platforms/claude.js"],
       "run_at": "document_idle"
     },
     {
       "matches": ["https://gemini.google.com/*"],
-      "js": ["content/insert.js", "content/bridge.js", "content/ui.js", "content/picker.js", "content/platforms/gemini.js"],
+      "js": ["content/insert.js", "content/bridge.js", "content/appearance.js", "content/attach.js", "content/toast.js", "content/transfer.js", "content/picker.js", "content/platforms/gemini.js"],
       "run_at": "document_idle"
     }
   ],

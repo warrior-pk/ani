@@ -230,9 +230,7 @@
       if (!handled) continue;
 
       const after = readText(el).length;
-      // Tolerate whitespace normalisation, but treat a silent no-op as failure.
-      const grew = after >= before + Math.max(1, Math.round(text.length * 0.9));
-      if (!grew) continue;
+      if (!isInsertionComplete(before, after, text.length)) continue;
 
       dispatchChangeSignals(el);
       return { ok: true, method: name, insertedChars: after - before };
@@ -245,6 +243,15 @@
       note: 'The composer did not accept programmatic insertion.',
     };
   };
+
+  /**
+   * Verification predicate: tolerate whitespace normalisation, but treat a
+   * silent no-op as failure. Exposed for the harness; the bridge relies on
+   * it to report failure instead of success.
+   */
+  const isInsertionComplete = (beforeLen: number, afterLen: number, textLen: number) =>
+    afterLen >= beforeLen + Math.max(1, Math.round(textLen * 0.9));
+  dom.verifyGrowth = isInsertionComplete;
 
   window.__ATC = (window.__ATC || {}) as any;
   // Instance token: the worker generates a fresh one on every extension load.

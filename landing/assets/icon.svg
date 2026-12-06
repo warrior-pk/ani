@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <title>ani</title>
+  <desc>App icon: lowercase monoline “ani” in off-white on a near-black rounded tile. The stem of the “a” and the stem and square tittle of the “i” are ice blue; the “n” is white.</desc>
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1f1f27"/>
+      <stop offset="1" stop-color="#0a0a0d"/>
+    </linearGradient>
+    <linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.13"/>
+      <stop offset="0.45" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Tile: near-black squircle with a faint top light and hairline edge. -->
+  <rect x="4" y="4" width="120" height="120" rx="30" fill="url(#tile)"/>
+  <rect x="4" y="4" width="120" height="120" rx="30" fill="url(#sheen)"/>
+  <rect x="5" y="5" width="118" height="118" rx="29" fill="none" stroke="#ffffff" stroke-opacity="0.16"/>
+
+  <!-- Wordmark: single-weight monoline “ani”, round caps and joins. -->
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="9">
+    <!-- a: ring in white, right stem in ice blue (the “a” highlight). -->
+    <circle cx="40" cy="67" r="12" stroke="#f2f5f8"/>
+    <line x1="52" y1="55" x2="52" y2="81" stroke="#5ac8fa"/>
+    <!-- n: arch in white. -->
+    <path d="M67 81 V63 C67 57 71 53.5 76.5 53.5 C82 53.5 86 57 86 63 V81" stroke="#f2f5f8"/>
+    <!-- i: stem in ice blue (the “i” highlight). -->
+    <line x1="99" y1="62" x2="99" y2="81" stroke="#5ac8fa"/>
+  </g>
+  <!-- i tittle: a filled square — the file that becomes text. -->
+  <rect x="94.5" y="42.5" width="9" height="9" rx="3" fill="#5ac8fa"/>
+</svg>

@@ -29,7 +29,7 @@ HTML pattern (popup, docs, any HTML surface):
 .brand-hl { color: var(--accent); }
 ```
 
-In-shadow-DOM surfaces (`content/ui.ts`) use `--atc-highlight` instead of
+In-shadow-DOM surfaces (`content/appearance.ts`, `content/attach.ts`, `content/toast.ts`) use `--atc-highlight` instead of
 `--accent` — same effect, same tokens as the site palette.
 
 Plain-text fallback (bundle header, aria labels, titles, Markdown, commit
@@ -137,7 +137,7 @@ Rules:
   Context`, short name `ani`)
 - `popup/popup.css`, `popup/popup.html` — settings popup (`.brandmark`:
   tile alone, top-center, inline SVG; shown once, never repeated in headings)
-- `content/ui.js` — the in-chat category arc + toasts (shadow DOM, site palette
+- `content/attach.js` + `content/toast.js` — the in-chat category arc + toasts (shadow DOM, site palette
   and automatic light/dark appearance; see
   [Appearance profiles](appearance-profiles.md))
 - `docs/ICONS.md` — the Lucide icon set, usage, and license

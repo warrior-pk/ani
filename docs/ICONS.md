@@ -13,7 +13,7 @@ stay classic scripts instead of needing a bundler.
 | In-chat toast and status | check, x, download, lock |
 
 Icon names refer to the Lucide catalog. Replace an icon by pasting the matching
-SVG paths into the shared `svgIcon` helper in `content/ui.ts`, or directly into
+SVG paths into the shared `svgIcon` helper in `content/toast.ts`, or directly into
 `popup/popup.html` and `popup/popup.ts`.
 
 ## License

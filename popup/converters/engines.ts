@@ -1,7 +1,12 @@
 /**
  * Shared conversion engines (pdf.js, Turndown, Tesseract OCR). Vendored
  * libraries load once with bundled URLs — no network at runtime. Converters
- * reach them through here rather than touching vendor globals.
+ * reach them through task-oriented entries here rather than touching vendor
+ * globals; raw engine handles stay internal to this module.
+ *
+ * The one exception is the DOM: `parseDom` / `serializeXml` adapt whatever
+ * DOM the host provides (browser document in prod, jsdom in Node tests), so
+ * they remain part of the interface — two adapters justify the seam.
  */
 import { ConverterError } from './util.js';
 import { mdTable } from './util.js';
@@ -24,6 +29,8 @@ const registeredEngines: Record<string, any> = {
   turndownPluginGfm: null,
   DOMParser: null,
   XMLSerializer: null,
+  Tesseract: null,
+  createCanvas: null,
 };
 
 /** Register or override vendor adapters (used by the Node test runner). */
@@ -36,15 +43,20 @@ export function registerEngines(
     turndownPluginGfm?: any;
     DOMParser?: any;
     XMLSerializer?: any;
+    Tesseract?: any;
+    createCanvas?: ((width: number, height: number) => HTMLCanvasElement) | null;
   } = {}
 ) {
   Object.assign(registeredEngines, overrides);
   if (overrides.TurndownService || overrides.turndownPluginGfm) {
     turndownService = null;
   }
+  if (overrides.Tesseract) {
+    ocrWorkerPromise = null;
+  }
 }
 
-export function getXlsx() {
+function getXlsx() {
   const XLSX =
     registeredEngines.XLSX ||
     (typeof window !== 'undefined' && window.XLSX) ||
@@ -53,7 +65,7 @@ export function getXlsx() {
   return XLSX;
 }
 
-export function getJsZip() {
+function getJsZip() {
   const JSZip =
     registeredEngines.JSZip ||
     (typeof window !== 'undefined' && window.JSZip) ||
@@ -62,7 +74,7 @@ export function getJsZip() {
   return JSZip;
 }
 
-export function getMammoth() {
+function getMammoth() {
   const mammoth =
     registeredEngines.mammoth ||
     (typeof window !== 'undefined' && window.mammoth) ||
@@ -109,6 +121,17 @@ export async function openZip(
       corruptMessage || `This file is not a readable ${formatLabel}.`,
       corruptHint ? { hint: corruptHint } : {}
     );
+  }
+}
+
+/** Central-directory entry names for format identification. Null when the file is not a readable ZIP. */
+export async function zipEntryNames(file: File): Promise<string[] | null> {
+  try {
+    const JSZip = getJsZip();
+    const zip = await JSZip.loadAsync(await file.arrayBuffer());
+    return Object.keys(zip.files);
+  } catch {
+    return null;
   }
 }
 
@@ -184,7 +207,7 @@ export function getPdfjs() {
 
 let turndownService: any = null;
 
-export function getTurndown() {
+function getTurndown() {
   if (turndownService) return turndownService;
   const TurndownService =
     registeredEngines.TurndownService ||
@@ -273,7 +296,10 @@ export interface TesseractWorker {
 export function getOcrEngine(onProgress: (progress: number, label: string) => void = () => {}): Promise<TesseractWorker> {
   if (!ocrWorkerPromise) {
     ocrWorkerPromise = (async () => {
-      const T = window.Tesseract;
+      const T =
+        registeredEngines.Tesseract ||
+        (typeof window !== 'undefined' && (window as any).Tesseract) ||
+        (globalThis as any).Tesseract;
       if (!T) throw new ConverterError('OCR engine (Tesseract.js) failed to load.');
       const worker = await T.createWorker('eng', T.OEM ? T.OEM.LSTM_ONLY : 1, {
         workerPath: V('vendor/tesseract/worker.min.js'),
@@ -332,13 +358,19 @@ export async function ocrImage(imageLike: unknown): Promise<OcrResult> {
 }
 
 /** Render a PDF page to a canvas for OCR. */
-export async function renderToCanvas(pagePromise: any, scale = 2) {
-  const page = await pagePromise;
-  const viewport = page.getViewport({ scale });
-  const canvas = document.createElement('canvas');
-  canvas.width = Math.ceil(viewport.width);
-  canvas.height = Math.ceil(viewport.height);
-  const ctx = canvas.getContext('2d', { willReadFrequently: true });
-  await page.render({ canvasContext: ctx, viewport }).promise;
-  return canvas;
+export function renderToCanvas(pagePromise: any, scale = 2) {
+  return (async () => {
+    const page = await pagePromise;
+    const viewport = page.getViewport({ scale });
+    const width = Math.ceil(viewport.width);
+    const height = Math.ceil(viewport.height);
+    const canvas = registeredEngines.createCanvas
+      ? registeredEngines.createCanvas(width, height)
+      : document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    await page.render({ canvasContext: ctx, viewport }).promise;
+    return canvas;
+  })();
 }

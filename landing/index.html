@@ -1,0 +1,472 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light">
+    <title>ani — Convert Files to Markdown for AI Chats</title>
+    <meta name="description" content="Convert PDFs, Office files, images, spreadsheets, and text into clean Markdown for ChatGPT, Gemini, and Claude. Private, local processing in Chrome.">
+    <meta name="robots" content="index,follow,max-image-preview:large">
+    <meta name="theme-color" content="#f6f7f4">
+    <link rel="canonical" href="[PRODUCTION_URL]/">
+    <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+    <link rel="icon" href="assets/icon-128.png" type="image/png" sizes="128x128">
+    <link rel="stylesheet" href="styles.css">
+    <script src="script.js" defer></script>
+
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="ani">
+    <meta property="og:title" content="ani — Give your AI chat the files it couldn’t take">
+    <meta property="og:description" content="Turn local files into clean Markdown for ChatGPT, Gemini, and Claude. Processed privately on your device.">
+    <meta property="og:url" content="[PRODUCTION_URL]/">
+    <meta property="og:image" content="[PRODUCTION_URL]/assets/og-image.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="ani turns local files into clean Markdown for AI chats">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="ani — Files to Chat Context">
+    <meta name="twitter:description" content="Clean Markdown from your local files. No uploads, no telemetry, and you review before sending.">
+    <meta name="twitter:image" content="[PRODUCTION_URL]/assets/og-image.png">
+    <meta name="twitter:image:alt" content="ani turns local files into clean Markdown for AI chats">
+
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "WebSite",
+          "@id": "[PRODUCTION_URL]/#website",
+          "url": "[PRODUCTION_URL]/",
+          "name": "ani",
+          "description": "Local file to Markdown conversion for AI chats."
+        },
+        {
+          "@type": "SoftwareApplication",
+          "@id": "[PRODUCTION_URL]/#software",
+          "name": "ani — Files to Chat Context",
+          "url": "[PRODUCTION_URL]/",
+          "description": "Convert local files into clean Markdown and insert the result into ChatGPT, Gemini, or Claude for review. Conversion runs locally on your device.",
+          "applicationCategory": "BrowserApplication",
+          "operatingSystem": "Chrome 120 or later",
+          "softwareRequirements": "Google Chrome 120 or later",
+          "installUrl": "https://github.com/warrior-pk/ani/releases/latest",
+          "author": {
+            "@type": "Organization",
+            "name": "ani"
+          },
+          "featureList": [
+            "Local file conversion",
+            "Local OCR",
+            "Multi-file Markdown output",
+            "Markdown copy and download",
+            "Manual review before sending"
+          ]
+        },
+        {
+          "@type": "FAQPage",
+          "@id": "[PRODUCTION_URL]/#faq-schema",
+          "mainEntity": [
+            {
+              "@type": "Question",
+              "name": "Which files can ani convert?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "ani supports PDF, DOCX, PPTX, EPUB, local HTML, RTF, common spreadsheet and image formats, CSV, JSON, XML, YAML, plain text, and ZIP archives. Extraction quality and processing limits vary by format."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Does ani upload my files?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "No. Conversion and OCR run locally inside the extension. There is no conversion backend or telemetry. Content leaves your device only when you insert or copy it into your chosen chat, whose privacy policy then applies."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Does ani send messages automatically?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Never. ani places the converted Markdown in the composer so you can review it. You decide whether and when to send it."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Can I use the Markdown outside a chat?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Yes. Use Copy Markdown to paste it anywhere, or Download .md to save the complete converted output as a Markdown file."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Which browsers and chat platforms are supported?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "ani requires Chrome 120 or later and works with ChatGPT, Gemini, and Claude."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Are there file-size or extraction limits?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Yes. Input files can be up to 150 MB, with separate page, row, slide, archive, and chat-insertion limits. Password-protected PDFs and some complex layouts may not convert fully. ani reports warnings or partial extraction where possible."
+              }
+            }
+          ]
+        }
+      ]
+    }
+    </script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to content</a>
+
+    <header class="site-header">
+      <div class="shell header-inner">
+        <a class="brand-link" href="#top" aria-label="ani home">
+          <img src="assets/icon.svg" width="36" height="36" alt="ani">
+        </a>
+        <span class="brand-descriptor">Files to Chat Context</span>
+        <nav class="main-nav" aria-label="Main navigation">
+          <a href="#how-it-works">How it works</a>
+          <a href="#formats">Formats</a>
+          <a href="#privacy">Privacy</a>
+          <a href="#faq">FAQ</a>
+        </nav>
+        <a class="button button-small header-cta" href="https://github.com/warrior-pk/ani/releases/latest" target="_blank" rel="noopener noreferrer">
+          Get from GitHub
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </a>
+      </div>
+    </header>
+
+    <main id="main-content">
+      <section class="hero shell" id="top" aria-labelledby="hero-title">
+        <div class="hero-copy">
+          <p class="eyebrow"><span class="status-dot" aria-hidden="true"></span>Local file conversion for AI chats</p>
+          <h1 id="hero-title">Give your AI chat <span>the files it couldn’t take.</span></h1>
+          <p class="hero-lede">Turn PDFs, documents, spreadsheets, images, and more into clean Markdown for ChatGPT, Gemini, and Claude—processed privately on your device.</p>
+          <div class="hero-actions">
+            <a class="button button-primary" href="https://github.com/warrior-pk/ani/releases/latest" target="_blank" rel="noopener noreferrer">
+              Get from GitHub
+              <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            </a>
+            <a class="button button-secondary" href="#how-it-works">See how it works</a>
+          </div>
+          <p class="store-note"><strong>Chrome Web Store · Coming soon</strong><span>Available now as a GitHub release.</span></p>
+          <p class="privacy-note">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="16" height="12" x="4" y="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+            No uploads. No telemetry. You review before sending.
+          </p>
+        </div>
+
+        <div class="product-stage" aria-label="Interactive example of a file converted to Markdown">
+          <div class="stage-caption"><span>From your device</span><span>To your conversation</span></div>
+          <div class="demo-window">
+            <div class="demo-topbar">
+              <div class="window-dots" aria-hidden="true"><span></span><span></span><span></span></div>
+              <span>AI chat</span>
+              <span class="local-badge">
+                <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="10" x="5" y="11" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+                Local
+              </span>
+            </div>
+            <div class="demo-body">
+              <p class="demo-label" id="file-picker-label">Choose a file to preview</p>
+              <div class="file-options" role="group" aria-labelledby="file-picker-label">
+                <button class="file-option is-active" type="button" data-demo="pdf" aria-pressed="true">
+                  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>
+                  <span><strong>Report</strong><small>PDF · 12 pages</small></span>
+                </button>
+                <button class="file-option" type="button" data-demo="xlsx" aria-pressed="false">
+                  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18M9 3v18"/></svg>
+                  <span><strong>Budget</strong><small>XLSX · 3 sheets</small></span>
+                </button>
+                <button class="file-option" type="button" data-demo="png" aria-pressed="false">
+                  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></svg>
+                  <span><strong>Whiteboard</strong><small>PNG · Local OCR</small></span>
+                </button>
+              </div>
+
+              <div class="conversion-line" aria-hidden="true"><span></span><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M6 13l6 6 6-6"/></svg><span></span></div>
+
+              <div class="markdown-preview">
+                <div class="preview-heading">
+                  <span><span class="markdown-mark" aria-hidden="true">M↓</span> Markdown preview</span>
+                  <span class="preview-check">
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>
+                    Converted on device
+                  </span>
+                </div>
+                <pre id="demo-preview" tabindex="0"># quarterly-report.pdf
+
+## Executive summary
+Revenue increased 18% in Q3,
+with growth across all regions.
+
+## Next steps
+• Expand the partner program
+• Finalize the Q4 forecast</pre>
+              </div>
+              <p class="sr-only" id="demo-status" role="status" aria-live="polite">Previewing quarterly-report.pdf</p>
+
+              <div class="composer">
+                <div class="composer-text"><span id="composer-name">quarterly-report.md</span><small>Ready to review in your chat</small></div>
+                <span class="composer-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
+                </span>
+              </div>
+              <p class="demo-footnote">ani never presses send. You stay in control.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="trust-strip shell" aria-label="Product highlights">
+        <div>
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="14" x="3" y="5" rx="2"/><path d="M7 19h10M9 9l2 2-2 2M13 13h3"/></svg>
+          <span><strong>Processed locally</strong><small>On your device, not a server</small></span>
+        </div>
+        <div>
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4Z"/><path d="M8 9h8M8 13h5"/></svg>
+          <span><strong>Built for your AI chat</strong><small>ChatGPT, Gemini, and Claude</small></span>
+        </div>
+        <div>
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M5 21h14"/></svg>
+          <span><strong>Your output, your way</strong><small>Copy, download, or insert</small></span>
+        </div>
+      </section>
+
+      <section class="section shell" id="how-it-works" aria-labelledby="how-title">
+        <div class="section-heading heading-split">
+          <div>
+            <p class="eyebrow">A simpler handoff</p>
+            <h2 id="how-title">From file to useful context<br>in three steps.</h2>
+          </div>
+          <p>No new workspace to learn. ani fits into the chat you already use and keeps the conversion between you and your device.</p>
+        </div>
+        <ol class="steps-list">
+          <li>
+            <span class="step-number">01</span>
+            <div class="step-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4Z"/><path d="M12 7v6M9 10h6"/></svg></div>
+            <h3>Open your AI chat</h3>
+            <p>Start in ChatGPT, Gemini, or Claude. ani places its attach control beside the composer.</p>
+          </li>
+          <li>
+            <span class="step-number">02</span>
+            <div class="step-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg></div>
+            <h3>Choose your files</h3>
+            <p>Select one file or several. Documents, data, images, and ZIP contents become one organized Markdown output.</p>
+          </li>
+          <li>
+            <span class="step-number">03</span>
+            <div class="step-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m9 11 3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></div>
+            <h3>Review, then send</h3>
+            <p>Check the inserted text, copy it, or download the full <code>.md</code> file. Nothing is sent until you decide.</p>
+          </li>
+        </ol>
+      </section>
+
+      <section class="section feature-section" aria-labelledby="features-title">
+        <div class="shell">
+          <div class="section-heading heading-split">
+            <div>
+              <p class="eyebrow">Small tool. Thoughtful details.</p>
+              <h2 id="features-title">Less file wrangling.<br>More useful answers.</h2>
+            </div>
+            <p>ani preserves the structure your AI assistant needs while removing the conversion busywork that gets in your way.</p>
+          </div>
+          <div class="feature-grid">
+            <article class="feature-item">
+              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 18 6-6-6-6M8 6l-6 6 6 6M14.5 4l-5 16"/></svg>
+              <h3>Clean, structured Markdown</h3>
+              <p>Headings, tables, page markers, slide notes, and file boundaries stay readable for both you and your chat.</p>
+            </article>
+            <article class="feature-item">
+              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 7V3h13v13h-5"/><rect width="13" height="13" x="3" y="8" rx="2"/></svg>
+              <h3>One organized output</h3>
+              <p>Bring multiple files together with filenames and metadata that keep every source clear.</p>
+            </article>
+            <article class="feature-item">
+              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 12h10M9 8v8M15 8v8"/></svg>
+              <h3>OCR without the cloud</h3>
+              <p>Read text from scanned PDF pages and supported images using the OCR model bundled with the extension.</p>
+            </article>
+            <article class="feature-item">
+              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M16 8V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h4"/></svg>
+              <h3>Copy or download</h3>
+              <p>Take the Markdown anywhere. Copy it to your clipboard or save the complete output as a <code>.md</code> file.</p>
+            </article>
+            <article class="feature-item">
+              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+              <h3>Review before sending</h3>
+              <p>See exactly what lands in the composer. ani never presses Enter or sends a message for you.</p>
+            </article>
+            <article class="feature-item">
+              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg>
+              <h3>Clearable local history</h3>
+              <p>Return to recent Markdown output by chat site. History is bounded, stored locally, and easy to clear.</p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="section shell" id="formats" aria-labelledby="formats-title">
+        <div class="section-heading heading-split">
+          <div>
+            <p class="eyebrow">Broad format support</p>
+            <h2 id="formats-title">Your files, in a format<br>your chat can use.</h2>
+          </div>
+          <p>From a single screenshot to a folder zipped full of research, ani extracts useful content and keeps its source boundaries intact.</p>
+        </div>
+        <div class="format-list">
+          <div class="format-row">
+            <div class="format-name"><span class="format-index">01</span><h3>Documents</h3></div>
+            <div class="format-tags"><span>PDF</span><span>DOCX</span><span>PPTX</span><span>EPUB</span><span>HTML</span><span>RTF</span></div>
+          </div>
+          <div class="format-row">
+            <div class="format-name"><span class="format-index">02</span><h3>Spreadsheets</h3></div>
+            <div class="format-tags"><span>XLSX</span><span>XLS</span><span>XLSM</span><span>XLSB</span><span>ODS</span><span>CSV</span><span>TSV</span></div>
+          </div>
+          <div class="format-row">
+            <div class="format-name"><span class="format-index">03</span><h3>Images &amp; OCR</h3></div>
+            <div class="format-tags"><span>PNG</span><span>JPG</span><span>WEBP</span><span>GIF</span><span>BMP</span><span>SVG</span><span>TIFF</span></div>
+          </div>
+          <div class="format-row">
+            <div class="format-name"><span class="format-index">04</span><h3>Data &amp; text</h3></div>
+            <div class="format-tags"><span>JSON</span><span>XML</span><span>YAML</span><span>TOML</span><span>TXT</span><span>MD</span><span>LOG</span><span>More</span></div>
+          </div>
+          <div class="format-row">
+            <div class="format-name"><span class="format-index">05</span><h3>Archives</h3></div>
+            <div class="format-tags"><span>ZIP</span><span class="format-note">Recursive conversion with clear per-file warnings</span></div>
+          </div>
+        </div>
+        <p class="section-footnote">Extraction quality and processing limits vary by format. Complex layouts, password-protected files, and unsupported formats may produce warnings or partial output.</p>
+      </section>
+
+      <section class="section shell" id="privacy" aria-labelledby="privacy-title">
+        <div class="privacy-panel">
+          <div class="privacy-copy">
+            <p class="eyebrow eyebrow-dark">Private by architecture</p>
+            <h2 id="privacy-title">Your files<br>stay yours.</h2>
+            <p>The documents you feed an AI assistant can be your most sensitive ones. ani converts them inside the extension, on your machine—not on somebody else’s server.</p>
+            <div class="local-seal">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="16" height="12" x="4" y="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v4"/></svg>
+              <span>No conversion cloud. No account. No tracking.</span>
+            </div>
+          </div>
+          <div class="privacy-facts">
+            <div>
+              <span class="fact-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
+              <span><strong>Local conversion and OCR</strong><small>Even the OCR engine and language model ship inside the extension.</small></span>
+            </div>
+            <div>
+              <span class="fact-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
+              <span><strong>No backend or telemetry</strong><small>ani makes no runtime network requests for conversion or analytics.</small></span>
+            </div>
+            <div>
+              <span class="fact-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
+              <span><strong>No saved original file bytes</strong><small>Only bounded, clearable Markdown history and settings are stored locally.</small></span>
+            </div>
+            <div>
+              <span class="fact-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
+              <span><strong>You make the final handoff</strong><small>Review the inserted text and decide what to send, copy, or download.</small></span>
+            </div>
+          </div>
+          <p class="privacy-disclosure">Content leaves your device only when you insert or copy it into your chosen chat. That platform’s own privacy policy then applies.</p>
+        </div>
+      </section>
+
+      <section class="section shell faq-section" id="faq" aria-labelledby="faq-title">
+        <div class="faq-heading">
+          <p class="eyebrow">Good to know</p>
+          <h2 id="faq-title">Questions,<br>answered.</h2>
+          <p>Everything you need to know before bringing your files into the conversation.</p>
+        </div>
+        <div class="faq-list">
+          <details open>
+            <summary>Which files can ani convert?<span aria-hidden="true"></span></summary>
+            <p>ani supports PDF, DOCX, PPTX, EPUB, local HTML, RTF, common spreadsheet and image formats, CSV, JSON, XML, YAML, plain text, and ZIP archives. Extraction quality and processing limits vary by format.</p>
+          </details>
+          <details>
+            <summary>Does ani upload my files?<span aria-hidden="true"></span></summary>
+            <p>No. Conversion and OCR run locally inside the extension. There is no conversion backend or telemetry. Content leaves your device only when you insert or copy it into your chosen chat, whose privacy policy then applies.</p>
+          </details>
+          <details>
+            <summary>Does ani send messages automatically?<span aria-hidden="true"></span></summary>
+            <p>Never. ani places the converted Markdown in the composer so you can review it. You decide whether and when to send it.</p>
+          </details>
+          <details>
+            <summary>Can I use the Markdown outside a chat?<span aria-hidden="true"></span></summary>
+            <p>Yes. Use <strong>Copy Markdown</strong> to paste it anywhere, or <strong>Download .md</strong> to save the complete converted output as a Markdown file.</p>
+          </details>
+          <details>
+            <summary>Which browsers and chat platforms are supported?<span aria-hidden="true"></span></summary>
+            <p>ani requires Chrome 120 or later and works with ChatGPT, Gemini, and Claude.</p>
+          </details>
+          <details>
+            <summary>Are there file-size or extraction limits?<span aria-hidden="true"></span></summary>
+            <p>Yes. Input files can be up to 150 MB, with separate page, row, slide, archive, and chat-insertion limits. Password-protected PDFs and some complex layouts may not convert fully. ani reports warnings or partial extraction where possible.</p>
+          </details>
+        </div>
+      </section>
+
+      <section class="shell final-cta-section" id="install" aria-labelledby="install-title">
+        <div class="final-cta">
+          <p class="eyebrow">Install the GitHub release</p>
+          <h2 id="install-title">Add ani to Chrome<br>in a few minutes.</h2>
+          <p>The Chrome Web Store listing is coming soon. Until then, get the latest release directly from GitHub.</p>
+          <a class="button button-primary" href="https://github.com/warrior-pk/ani/releases/latest" target="_blank" rel="noopener noreferrer">
+            Get the latest release
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>
+          </a>
+          <small>Requires Chrome 120 or later</small>
+          <ol class="install-steps" aria-label="How to install ani from GitHub">
+            <li>
+              <span class="install-number">01</span>
+              <h3>Download &amp; unzip</h3>
+              <p>Open the latest GitHub release, download the release ZIP, and extract it on your computer.</p>
+            </li>
+            <li>
+              <span class="install-number">02</span>
+              <h3>Open Extensions</h3>
+              <p>Go to <code>chrome://extensions</code> in Chrome and turn on <strong>Developer mode</strong>.</p>
+            </li>
+            <li>
+              <span class="install-number">03</span>
+              <h3>Load unpacked</h3>
+              <p>Click <strong>Load unpacked</strong> and choose the extracted extension folder containing <code>manifest.json</code>.</p>
+            </li>
+            <li>
+              <span class="install-number">04</span>
+              <h3>Pin ani &amp; refresh</h3>
+              <p>Pin ani from the extensions menu, then refresh your open ChatGPT, Gemini, or Claude tabs.</p>
+            </li>
+          </ol>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="shell footer-main">
+        <div class="footer-brand">
+          <a class="brand-link" href="#top" aria-label="ani home">
+            <img src="assets/icon.svg" width="32" height="32" alt="" aria-hidden="true">
+            <span class="wordmark" aria-hidden="true"><span>a</span>n<span>i</span></span>
+          </a>
+          <p>Files to Chat Context.<br>Converted locally, shared deliberately.</p>
+        </div>
+        <nav class="footer-nav" aria-label="Footer navigation">
+          <div><strong>Product</strong><a href="#how-it-works">How it works</a><a href="#formats">Format support</a><a href="#install">Install</a></div>
+          <div><strong>Details</strong><a href="#privacy">Privacy</a><a href="#faq">FAQ</a><a href="https://github.com/warrior-pk/ani/releases/latest" target="_blank" rel="noopener noreferrer">GitHub Releases</a></div>
+        </nav>
+      </div>
+      <div class="shell footer-bottom">
+        <span>© 2026 ani</span>
+        <span>Not affiliated with OpenAI, Google, or Anthropic.</span>
+      </div>
+    </footer>
+  </body>
+</html>
