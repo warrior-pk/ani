@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: [PRODUCTION_URL]/sitemap.xml
+Sitemap: https://ani.shipyu.dev/sitemap.xml
