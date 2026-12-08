@@ -161,18 +161,6 @@ p {
   height: 36px;
 }
 
-.wordmark {
-  color: var(--ink);
-  font-size: 27px;
-  font-weight: 650;
-  letter-spacing: -0.055em;
-  line-height: 1;
-}
-
-.wordmark span {
-  color: var(--accent);
-}
-
 .brand-descriptor {
   padding-left: 22px;
   border-left: 1px solid var(--line-strong);
@@ -1393,10 +1381,6 @@ p {
   .brand-link img {
     width: 32px;
     height: 32px;
-  }
-
-  .wordmark {
-    font-size: 25px;
   }
 
   .header-cta {

@@ -44,6 +44,11 @@ const preview = document.querySelector('#demo-preview');
 const composerName = document.querySelector('#composer-name');
 const status = document.querySelector('#demo-status');
 
+const copyrightYear = document.querySelector('#copyright-year');
+if (copyrightYear) {
+  copyrightYear.textContent = String(new Date().getFullYear());
+}
+
 buttons.forEach((button) => {
   button.addEventListener('click', () => {
     const demo = demos[button.dataset.demo];
