@@ -12,7 +12,7 @@ it in the chat composer, where you can review it before sending.
 open ChatGPT, Gemini, or Claude → click the attach control → choose files → review the Markdown
 ```
 
-![ani popup — ready state](docs/media/popup-ready.png)
+![ani attach control beside the chat composer](docs/media/popup-ready.png)
 
 - File selection lives beside the composer in ChatGPT, Gemini, and Claude.
 - Multiple files become one Markdown bundle with file names and boundaries.
@@ -59,14 +59,6 @@ context and message limits still apply.
 | Archives | ZIP | Contents are converted recursively with per-archive, overall-entry, expanded-size, and nesting limits. |
 
 See [Format support and limitations](docs/FORMATS.md) for caps and known gaps.
-
-### Out of scope
-
-RSS, Wikipedia, YouTube, Jupyter notebooks, Bing search results, audio, video,
-Outlook messages, legacy `.doc`/`.ppt`, Azure Document Intelligence, Azure
-Content Understanding, remote image descriptions, and general webpage or URL
-fetching are not supported. The extension does not upload files to conversion
-services.
 
 ## Privacy
 
